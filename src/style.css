@@ -558,3 +558,8 @@ h1,h2,h3,.logo{font-family:Georgia,'Times New Roman',serif;letter-spacing:.18em;
   color:#e8e0cc;background:linear-gradient(90deg,transparent,rgba(8,12,18,.72),transparent);cursor:pointer}
 .title-menu .opt.sel,.main-menu .opt.sel{color:#fff;background:linear-gradient(90deg,transparent,rgba(200,168,90,.45),transparent)}
 @media (max-height:500px){#bootTitle{top:6%}#bootTitle h1{font-size:clamp(30px,7vw,52px)}.title-menu,.main-menu{bottom:4%}}
+
+/* Remove portraits/profiles from title menus */
+body[data-title-art] .art-profile,
+.title-menu .art-profile,.main-menu .art-profile,
+#titleArtwork .art-profile{display:none !important}
