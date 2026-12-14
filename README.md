@@ -1,0 +1,17 @@
+# Bloomveil (exact-file reskin of Cinderveil)
+
+Built from the owner's original Cinderveil/Ashbound Realms files, with every
+world image asset reskinned to Bloomveil (see ASSET-MAP in the asset pack).
+
+- `index.html` — title/HUD shell, BLOOMVEIL branding, original title/menu look
+- `src/` — original game code (game/data/engine/world/expeditions/story/music/ui,
+  art/catalog/effects/rpg, style.css) with:
+  - localStorage save shim replacing the Aura host state
+  - `src/aura-kit/media.js` local asset helper replacing Aura media
+  - Bloomveil atmosphere palette (teal fog/sky, pearl broken moon, teal water)
+  - title/menu anti-overlap responsive fixes (iPhone/iPad portrait+landscape)
+  - PS5 DualSense + Xbox gamepad, mouse + keyboard, and touch controls (original)
+- `assets/` — all 26 reskinned image files at the original paths
+
+Run: serve this folder statically (e.g. `python3 -m http.server`) and open
+index.html. Three.js loads from CDN.
