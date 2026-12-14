@@ -927,3 +927,23 @@ function ambientParticles(c, b){
   artPlane('assets/art/creature-1.jpg', 20, 40, 12, 9, -0.6);
   artPlane('assets/art/creature-3.jpg', -22, -260, 14, 10, 0.6);
 }
+
+// ---------- Asset gallery at spawn (images clearly in-game) ----------
+{
+  const artTex2 = path => { const t = new THREE.TextureLoader().load(cinderveilHost.asset(path)); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const mural = (path, x, z, w, h, ry) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ map: artTex2(path), side: THREE.DoubleSide, fog: true }));
+    m.position.set(x, H(x, z) + h / 2 + 1, z); m.rotation.y = ry; m.frustumCulled = false;
+    scene.add(m); OVER.push(m);
+  };
+  // A shrine gallery flanking the starting road: cover, map, monsters, regions
+  mural('assets/cinderveil-cover.jpg', -14, 132, 22, 14, 0.65);
+  mural('assets/art/bloomveil-openworld-map.jpg', 14, 132, 22, 14, -0.65);
+  mural('assets/art/bloomveil-monsters-world.jpg', -16, 108, 20, 14, 0.75);
+  mural('assets/art/bloomveil-openworld-regions.jpg', 16, 108, 20, 14, -0.75);
+  mural('assets/art/bloomveil-architecture.jpg', -18, 84, 20, 14, 0.8);
+  mural('assets/art/bloomveil-flora.jpg', 18, 84, 20, 14, -0.8);
+  mural('assets/art/bloomveil-rpg-classes.jpg', -18, 60, 20, 14, 0.8);
+  mural('assets/art/bloomveil-legacy-dungeons.jpg', 18, 60, 20, 14, -0.8);
+}
