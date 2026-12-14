@@ -522,3 +522,20 @@ html,body{height:100dvh}
   background:rgba(10,24,32,.82);color:#f4e8c8;font:600 15px system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
 #unstuckBtn:active{transform:scale(.96)}
 @media (max-width:640px){#unstuckBtn{padding:12px 18px;font-size:16px}}
+
+/* ===== Elden Ring-like UI (Bloomveil) ===== */
+:root{--er-gold:#c8a85a;--er-cream:#e8e0cc;--er-panel:rgba(8,10,14,.72)}
+#hudCore{position:fixed;left:calc(18px + env(safe-area-inset-left));top:calc(16px + env(safe-area-inset-top));z-index:40}
+.bars{display:flex;flex-direction:column;gap:3px}
+.bar{height:9px;background:rgba(0,0,0,.55);border:1px solid rgba(0,0,0,.8);outline:1px solid rgba(200,168,90,.25);border-radius:1px;overflow:hidden;position:relative}
+.bar.hp{width:min(38vw,340px)} .bar.st{width:min(32vw,280px);height:7px}
+.bar i{display:block;height:100%;transition:width .25s ease}
+#hpFill{background:linear-gradient(180deg,#b03030,#7a1414)}
+#stFill{background:linear-gradient(180deg,#4a9a4a,#2a6a2a)}
+#bossBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom));width:min(72vw,760px);z-index:40;text-align:center;color:var(--er-cream);font-family:Georgia,serif;letter-spacing:.14em;text-shadow:0 2px 6px #000}
+.embers{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));color:var(--er-cream);font-family:Georgia,serif;font-size:20px;text-shadow:0 2px 6px #000;z-index:40}
+.scr{background:linear-gradient(180deg,rgba(4,6,10,.55),rgba(4,6,10,.78))}
+.panel,.dlg{background:var(--er-panel);border:1px solid rgba(200,168,90,.35);box-shadow:0 12px 40px rgba(0,0,0,.55);backdrop-filter:blur(3px)}
+h1,h2,h3,.logo{font-family:Georgia,'Times New Roman',serif;letter-spacing:.18em;color:var(--er-cream)}
+.opt.sel,.cell.sel{outline:1px solid var(--er-gold);background:linear-gradient(90deg,rgba(200,168,90,.28),rgba(200,168,90,.05))}
+#cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);opacity:.85;z-index:35;pointer-events:none}
