@@ -496,3 +496,22 @@ html,body{height:100dvh}
   .opt{padding:5px 14px;font-size:17px}
   .ttl .opt{min-height:36px}
 }
+
+/* Bloomveil: equipment menu fixes — no overlap/cutoff, all viewports */
+.slots{display:flex;flex-direction:column;gap:10px;min-width:0}
+.slots .sec,.slots section{min-width:0}
+.slotrow,.slots .row{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.slot{flex:1 1 120px;min-width:0;max-width:100%;box-sizing:border-box}
+.slot .nm,.slot .sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;min-width:0}
+.grid.small{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}
+.cell{min-width:0;aspect-ratio:1;box-sizing:border-box}
+.cell img,.cell svg{max-width:100%;height:auto}
+.slotname{min-height:1.4em;overflow-wrap:anywhere}
+@media (max-width:640px){
+  .slot{flex-basis:calc(50% - 8px)}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(54px,1fr))}
+}
+@media (max-height:500px){
+  .slots{gap:6px}.slot{flex-basis:100px}
+}
