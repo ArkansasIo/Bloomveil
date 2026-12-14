@@ -84,3 +84,14 @@ SYSTEMS.professions = {
   rules: ['Trainers in Emberhold/cities teach ranks','Skill-ups from gathering/crafting (orange/yellow/green/grey recipes)',
           'Profession perks at Master rank','Daily cooldown crafts','Profession quests + titles'],
 };
+
+// ---------- Online / Offline modes ----------
+SYSTEMS.modes.onlineOffline = {
+  offline: 'Full single-player: world, story, professions, seed worlds. Saves local. Works with no connection (service worker cache).',
+  online: 'Co-op bloom signs at lanterns, thorn invasions, petal messages, shared seeds, leaderboards. Falls back to offline automatically if connection drops.',
+  select: 'Title screen: Play Offline / Play Online toggle; remembered between sessions.',
+};
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+window.BLOOMVEIL_ONLINE = () => navigator.onLine && localStorage.getItem('bloomveil.mode') !== 'offline';
