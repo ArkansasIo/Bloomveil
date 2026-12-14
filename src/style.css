@@ -594,3 +594,16 @@ body[data-title-art] [data-a="seed"],body[data-title-art] .world-seed,body[data-
 .ver{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));
   width:min(94vw,720px);text-align:center;font-size:13px;color:#cfc4a8;text-shadow:0 1px 4px #000;z-index:6}
 .ver.inline{position:static;transform:none;width:auto;text-align:left;margin-top:10px}
+
+/* ===== Map screen fix ===== */
+.mapwrap{min-height:0;overflow:hidden}
+.mapwrap canvas{width:min(100%,72dvh);height:auto;aspect-ratio:1}
+.mapcol{min-width:0;flex:1 1 auto}
+.mapside{flex:0 1 300px;min-width:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.mapside .legend .sr{display:flex;justify-content:space-between;gap:12px}
+@media (max-width:760px){
+  .mbody:has(.mapcol){flex-direction:column;overflow-y:auto}
+  .mapwrap canvas{width:min(94vw,52dvh)}
+  .mapside{flex:none;max-width:none;overflow:visible}
+}
+@media (max-height:500px){.mapwrap canvas{width:min(100%,62dvh)}}

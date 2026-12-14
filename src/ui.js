@@ -1613,3 +1613,6 @@ $('emberGlyph').innerHTML = icon('ember', '#e9ad78', 22);
 Menu.open('press');
 $('bootTitle').hidden = true;
 requestAnimationFrame(frame);
+
+// Map redraw on resize/orientation change
+addEventListener('resize', () => { const c = document.getElementById('mapC'); if (c) drawMap(c, -1); });
