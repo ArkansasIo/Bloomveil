@@ -563,3 +563,7 @@ h1,h2,h3,.logo{font-family:Georgia,'Times New Roman',serif;letter-spacing:.18em;
 body[data-title-art] .art-profile,
 .title-menu .art-profile,.main-menu .art-profile,
 #titleArtwork .art-profile{display:none !important}
+
+/* Remove professions from title screen (keep in-game menus) */
+body[data-title-art] [data-a="professions"],body[data-title-art] .professions,
+.title-menu [data-a="professions"],.main-menu [data-a="professions"]{display:none !important}
