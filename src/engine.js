@@ -1576,3 +1576,11 @@ addEventListener('DOMContentLoaded', () => {
   const b = document.getElementById('unstuckBtn');
   if (b) b.addEventListener('click', () => { if (mode === 'play') unstuckPlayer(); });
 });
+
+addEventListener('DOMContentLoaded', () => {
+  const up = document.getElementById('upBtn');
+  if (up) up.addEventListener('click', () => {
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowUp', key: 'ArrowUp', bubbles: true }));
+    dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowUp', key: 'ArrowUp', bubbles: true }));
+  });
+});

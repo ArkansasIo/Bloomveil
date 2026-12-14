@@ -539,3 +539,9 @@ html,body{height:100dvh}
 h1,h2,h3,.logo{font-family:Georgia,'Times New Roman',serif;letter-spacing:.18em;color:var(--er-cream)}
 .opt.sel,.cell.sel{outline:1px solid var(--er-gold);background:linear-gradient(90deg,rgba(200,168,90,.28),rgba(200,168,90,.05))}
 #cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);opacity:.85;z-index:35;pointer-events:none}
+
+/* Left-side Up button */
+#upBtn{position:fixed;left:calc(12px + env(safe-area-inset-left));top:50%;transform:translateY(-50%);z-index:60;
+  width:56px;height:56px;border-radius:50%;border:1px solid rgba(214,178,96,.65);
+  background:rgba(10,24,32,.82);color:#f4e8c8;font-size:24px;cursor:pointer;touch-action:manipulation}
+#upBtn:active{transform:translateY(-50%) scale(.94)}
