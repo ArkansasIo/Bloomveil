@@ -647,11 +647,13 @@ const ALLIES = [
 const ENGINE_VERSION = { name: 'Bloom Engine', version: '0.4.1', renderer: 'three.js r' + THREE.REVISION, logo: 'assets/art/ashforge-engine.png' };
 const VERSION = {
   name: 'Bloomveil', subtitle: 'An original action RPG', codename: 'Bloomveil',
-  major: 0, minor: 4, patch: 1, channel: 'dev', build: 401, buildId: 'AR-0.4.1-dev+b401.20261214',
+  major: 1, minor: 1, patch: 0, channel: 'release', build: 110, buildId: 'BV-1.1.0+b110.20261214',
   date: '2026-12-14', saveFormat: 2,
 };
 VERSION.string = `${VERSION.major}.${VERSION.minor}.${VERSION.patch}-${VERSION.channel}`;
 const CHANGELOG = [
+  ['1.1.0 "Settlements & Seeds" · build 110', ['Towns, villages, cities and world detail. Procedural world seed. Professions. Jump + D-pad + Unstuck button. Elden Ring-style UI. Online/offline modes. Error fixes.']],
+  ['1.0.0 "Bloomveil" · build 100', ['Full Bloomveil reskin, x8 open world, all assets in-game, combat FX, RPG systems, patch notes.']],
   ['0.4.1-dev · build 401', ['Four illustrated creature profiles and additional combat tutorials. The standalone browser edition includes the room-based Ashforge Arena.']],
   ['0.4.0-dev “Ashforge” · build 400', ['Five save slots, class specializations, talents, and progression up to level 100.', 'Buildup-based ailments, timed buffs, and additional armament and armor families.', 'Expeditions, world texture replacements, and reskinned artwork.', 'Three new overworld zones with lanterns, landmarks, and illustrated champions.']],
   ['0.3.0-dev “Underdeep” · build 312', ['An original generative soundtrack of 30 tracks: a title theme, region and town themes, four dungeon themes, eleven boss themes, rest, vendor, victory, defeat and credits music. Tracks crossfade as you travel. Listen in Credits & Version › Soundtrack.', 'Four dungeons, each with a Dungeon Lord: the Catacombs of the Unlit, the Sunken Cistern, Hollowfrost Grotto and the Gaol of Orl.', 'Foe classes (Undead, Beast, Knight, Sorcerer, Construct, Spirit, Abomination, Highborn), each weak to one element.', 'A world six times larger: Mirewater Fen, Frostmantle Heights, Orl the Hollow City and the Crownlands expansion.', 'Bloom, tone mapping, sky reflections, sharper shadows and a resolution setting.', 'PlayStation and Xbox controller support, with matching button prompts and vibration.', 'Reinforcement, talisman pouches, titles and a bestiary.']],
@@ -666,7 +668,7 @@ const CREDITS = [
   ['Engine and rendering', [ENGINE_VERSION.name + ' ' + ENGINE_VERSION.version + ' handles gameplay, world systems, and the interface. Rendering uses three.js (MIT licence).']],
   ['Music and sound', ['30 original tracks and procedural sound effects synthesized with the Web Audio API.']],
   ['Type', ['Cinzel · EB Garamond (SIL Open Font Licence)']],
-  ['World, story and characters', ['Original to Ashbound Realms, previously titled Cinderveil.']],
+  ['World, story and characters', ['Original to Bloomveil, previously titled Cinderveil / Ashbound Realms.']],
   ['Design references', ['Elden Ring by FromSoftware and Bandai Namco informed the starting class archetypes and armament families.', 'World of Warcraft by Blizzard Entertainment informed the four frontier creature archetypes.']],
   ['Thanks', ['Everyone who walks the old road north']],
 ];
