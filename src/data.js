@@ -838,7 +838,7 @@ TUTORIALS.push(
 const TIPS = Object.keys(ITEMS).filter(id => ['weapon', 'shield', 'talisman', 'tool'].includes(ITEMS[id].cat) || ITEMS[id].slot === 'chest');
 
 // ---------- Bloomveil update / patch notes ----------
-const GAME_VERSION = '1.0.0';
+const GAME_VERSION = '1.1.0';
 const PATCH_NOTES = [
   { version: '1.0.0', name: 'Bloomveil', date: '2026-12-14', notes: [
     'Full Bloomveil reskin: cover, world assets, terrain, monsters, props.',

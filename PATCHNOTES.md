@@ -1,5 +1,12 @@
 # Bloomveil — Patch Notes
 
+## 1.1.0 "Settlements & Seeds" — Dec 14, 2026
+- Towns/villages/cities designed + world detail pass.
+- Procedural world seed (?seed=, Minecraft-style, shareable).
+- World mesh files (14 OBJ + seeded generator in meshes/).
+- Error fixes: boot watchdog, error guard, WebGL check, texture fallback.
+- Asset images in-game: shrine gallery + murals everywhere.
+
 ## 1.0.0 "Bloomveil" — Dec 14, 2026
 - Full reskin of Cinderveil/Ashbound Realms into Bloomveil: cover, 26 drop-in
   world assets, terrain textures per biome, marble ruin structures.
