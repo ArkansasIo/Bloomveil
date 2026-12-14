@@ -947,3 +947,60 @@ function ambientParticles(c, b){
   mural('assets/art/bloomveil-rpg-classes.jpg', -18, 60, 20, 14, 0.8);
   mural('assets/art/bloomveil-legacy-dungeons.jpg', 18, 60, 20, 14, -0.8);
 }
+
+// ---------- World objects placed in-game (seeded scatter) ----------
+// Stalls, carts, barrels, crates, signposts, fences, fountains, statues,
+// banners, campfires, tents, boats, shrines, chests, forges — placed
+// along roads and in settlements using the world seed.
+{
+  const propMats = {
+    wood: new THREE.MeshStandardMaterial({ color: 0x8a6a4a, roughness: 0.9 }),
+    marble: new THREE.MeshStandardMaterial({ color: 0xe8e2d4, roughness: 0.7 }),
+    coral: new THREE.MeshStandardMaterial({ color: 0xe88a72, roughness: 0.8 }),
+    teal: new THREE.MeshStandardMaterial({ color: 0x2e8a7e, roughness: 0.8 }),
+    gold: new THREE.MeshStandardMaterial({ color: 0xd8b860, roughness: 0.35, metalness: 0.8 }),
+    glow: new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xff9e5e, emissiveIntensity: 1.6 }),
+  };
+  const box = (mat, x, y, z, sx, sy, sz, ry = 0) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
+    m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true;
+    scene.add(m); OVER.push(m); return m;
+  };
+  const cyl = (mat, x, y, z, r, h, ry = 0) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 10), mat);
+    m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true;
+    scene.add(m); OVER.push(m); return m;
+  };
+  const place = (kind, x, z, ry = 0) => {
+    const y = H(x, z);
+    if (kind === 'stall'){ box(propMats.wood, x, y + 1, z, 3, 2, 2, ry); box(propMats.coral, x, y + 2.5, z, 3.6, 0.25, 2.6, ry); }
+    else if (kind === 'cart'){ box(propMats.wood, x, y + 0.9, z, 2.6, 1, 1.6, ry); cyl(propMats.wood, x - 0.9, y + 0.5, z + 0.85, 0.5, 0.18); cyl(propMats.wood, x + 0.9, y + 0.5, z + 0.85, 0.5, 0.18); }
+    else if (kind === 'barrel'){ cyl(propMats.wood, x, y + 0.55, z, 0.45, 1.1); }
+    else if (kind === 'crate'){ box(propMats.wood, x, y + 0.5, z, 1, 1, 1, ry); }
+    else if (kind === 'signpost'){ cyl(propMats.wood, x, y + 1.4, z, 0.09, 2.8); box(propMats.teal, x, y + 2.4, z, 1.5, 0.4, 0.1, ry); }
+    else if (kind === 'fence'){ for (let i = -2; i <= 2; i++) box(propMats.wood, x + i * 1.1 * Math.cos(ry), y + 0.6, z - i * 1.1 * Math.sin(ry), 0.16, 1.2, 0.16, ry); box(propMats.wood, x, y + 0.85, z, 5.4, 0.16, 0.12, ry); }
+    else if (kind === 'fountain'){ cyl(propMats.marble, x, y + 0.5, z, 2.2, 1); cyl(propMats.teal, x, y + 1.05, z, 1.9, 0.15); cyl(propMats.marble, x, y + 1.6, z, 0.35, 2.2); }
+    else if (kind === 'statue'){ box(propMats.marble, x, y + 0.6, z, 1.6, 1.2, 1.6); box(propMats.marble, x, y + 2.6, z, 0.9, 2.9, 0.6, ry); }
+    else if (kind === 'banner'){ cyl(propMats.wood, x, y + 2.4, z, 0.08, 4.8); box(propMats.coral, x + 0.55, y + 3.6, z, 1.1, 2.2, 0.08, ry); }
+    else if (kind === 'campfire'){ cyl(propMats.coral, x, y + 0.25, z, 0.9, 0.5); const f = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.3, 8), propMats.glow); f.position.set(x, y + 1, z); scene.add(f); OVER.push(f); }
+    else if (kind === 'tent'){ const t = new THREE.Mesh(new THREE.ConeGeometry(2.1, 2.4, 4), propMats.teal); t.position.set(x, y + 1.2, z); t.rotation.y = ry + Math.PI / 4; t.castShadow = true; scene.add(t); OVER.push(t); }
+    else if (kind === 'boat'){ box(propMats.wood, x, y + 0.6, z, 4.4, 1.1, 1.7, ry); cyl(propMats.wood, x, y + 2.4, z, 0.09, 3.6); box(propMats.marble, x + 0.7, y + 2.6, z, 1.5, 2.2, 0.08, ry); }
+    else if (kind === 'shrine'){ box(propMats.marble, x, y + 0.5, z, 1.3, 1, 0.7, ry); box(propMats.gold, x, y + 1.25, z, 0.5, 0.5, 0.5, ry); }
+    else if (kind === 'chest'){ box(propMats.wood, x, y + 0.45, z, 1.3, 0.9, 0.9, ry); box(propMats.gold, x, y + 0.95, z, 1.35, 0.22, 0.95, ry); }
+    else if (kind === 'forge'){ box(propMats.marble, x, y + 0.8, z, 2.2, 1.6, 1.6, ry); box(propMats.glow, x, y + 1.0, z + 0.85, 1.2, 0.9, 0.15, ry); box(propMats.gold, x + 1.7, y + 0.6, z, 1.1, 0.7, 0.6, ry); }
+  };
+  // Settlement clusters
+  const clusters = [
+    [0, 150], [-430, -60], [430, -80], [0, 430], [0, -430], [-480, 470], [500, 470], [-470, -500], [400, -500], [580, -500],
+  ];
+  const kinds = ['stall', 'cart', 'barrel', 'crate', 'signpost', 'fence', 'fountain', 'statue', 'banner', 'campfire', 'tent', 'shrine', 'chest', 'forge'];
+  for (const [cx, cz] of clusters)
+    for (let i = 0; i < 16; i++)
+      place(kinds[(rnd() * kinds.length) | 0], cx + rr(-34, 34), cz + rr(-34, 34), rr(0, TAU));
+  // Roadside scatter along the great road
+  for (let z = 640; z > -640; z -= 42){
+    const x = pathX(z) + (rnd() < 0.5 ? -1 : 1) * rr(7, 15);
+    place(kinds[(rnd() * kinds.length) | 0], x, z + rr(-8, 8), rr(0, TAU));
+  }
+  place('boat', -505, 520, 0.6); place('boat', -460, 600, -0.4); place('boat', -452, -30, 1.1);
+}
