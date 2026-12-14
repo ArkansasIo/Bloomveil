@@ -1571,3 +1571,8 @@ setInterval(() => {
   if (trying && moved < 0.05) { if (++__stuckT >= 5) { __stuckT = 0; unstuckPlayer(); } }
   else __stuckT = 0;
 }, 500);
+
+addEventListener('DOMContentLoaded', () => {
+  const b = document.getElementById('unstuckBtn');
+  if (b) b.addEventListener('click', () => { if (mode === 'play') unstuckPlayer(); });
+});

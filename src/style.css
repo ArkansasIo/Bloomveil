@@ -515,3 +515,10 @@ html,body{height:100dvh}
 @media (max-height:500px){
   .slots{gap:6px}.slot{flex-basis:100px}
 }
+
+/* Unstuck button — always reachable, safe-area aware */
+#unstuckBtn{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));z-index:60;
+  padding:10px 16px;border-radius:999px;border:1px solid rgba(214,178,96,.65);
+  background:rgba(10,24,32,.82);color:#f4e8c8;font:600 15px system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#unstuckBtn:active{transform:scale(.96)}
+@media (max-width:640px){#unstuckBtn{padding:12px 18px;font-size:16px}}
