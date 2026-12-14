@@ -567,3 +567,7 @@ body[data-title-art] .art-profile,
 /* Remove professions from title screen (keep in-game menus) */
 body[data-title-art] [data-a="professions"],body[data-title-art] .professions,
 .title-menu [data-a="professions"],.main-menu [data-a="professions"]{display:none !important}
+
+/* Remove world seed from title screen (keep in Settings/New Game) */
+body[data-title-art] [data-a="seed"],body[data-title-art] .world-seed,body[data-title-art] .seed-row,
+.title-menu [data-a="seed"],.main-menu [data-a="seed"]{display:none !important}
