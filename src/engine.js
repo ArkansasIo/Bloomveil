@@ -11,7 +11,18 @@ const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if
 const turnTo = (cur, tgt, step) => cur + clamp(angDiff(tgt, cur), -step, step);
 const $ = id => document.getElementById(id);
 function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const rnd = mulberry32(90210);
+// Procedural world seed (Minecraft-style): ?seed=12345 or saved seed;
+// same seed = same world (terrain noise, trees, rocks, props, spawns).
+const WORLD_SEED = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get('seed');
+    if (q !== null && q !== '') { localStorage.setItem('bloomveil.seed', q); return [...q].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 90210); }
+    const saved = localStorage.getItem('bloomveil.seed');
+    if (saved) return [...saved].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 90210);
+  } catch {}
+  return 90210;
+})();
+const rnd = mulberry32(WORLD_SEED);
 const rr = (a, b) => a + (b - a) * rnd();
 const pick = a => a[(rnd() * a.length) | 0];
 
