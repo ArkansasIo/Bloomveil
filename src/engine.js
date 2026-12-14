@@ -1531,7 +1531,7 @@ function collide(p, r, isPlayer){
       const c = l[n]; if (c.s === colStamp) continue; c.s = colStamp;
       if (c.gate && c.gate.open()) continue;
       const dx = p.x - c.x, dz = p.z - c.z, rr2 = r + c.r, d2 = dx * dx + dz * dz;
-      if (d2 < rr2 * rr2 && d2 > 1e-8){ const d = Math.sqrt(d2), push = (rr2 - d) / d; p.x += dx * push; p.z += dz * push; }
+      if (d2 < rr2 * rr2){ if (d2 <= 1e-8){ p.x += rr2; } else { const d = Math.sqrt(d2), push = (rr2 - d) / d; p.x += dx * push; p.z += dz * push; } }
     }
   }
   for (const e of enemies){
@@ -1543,3 +1543,31 @@ function collide(p, r, isPlayer){
   if (!isPlayer){ const dx = p.x - P.pos.x, dz = p.z - P.pos.z, rr2 = r + P.radius, d2 = dx * dx + dz * dz; if (d2 < rr2 * rr2 && d2 > 1e-8){ const d = Math.sqrt(d2), push = (rr2 - d) / d * 0.5; p.x += dx * push; p.z += dz * push; } }
   if (fightA && (isPlayer || p === fightA.boss.pos)){ const A = fightA, ax = p.x - A.x, az = p.z - A.z, ad = Math.hypot(ax, az), lim = A.R - 1.2 - r; if (ad > lim){ p.x = A.x + ax / ad * lim; p.z = A.z + az / ad * lim; } }
 }
+
+// ---------- Unstuck (player stuck fix) ----------
+function unstuckPlayer(){
+  // Try nearby walkable spots in expanding rings, then last lantern, then road.
+  for (let r = 1.5; r <= 14; r += 1.5){
+    for (let i = 0; i < 12; i++){
+      const a = i / 12 * TAU, x = P.pos.x + Math.cos(a) * r, z = P.pos.z + Math.sin(a) * r;
+      if (walkable(x, z)){ P.pos.x = x; P.pos.z = z; P.pos.y = H(x, z); P.kb.set(0, 0, 0); setPState('move'); showToast('Unstuck', 1.2); return true; }
+    }
+  }
+  const s = (typeof SHRINES !== 'undefined' && P.lastShrine >= 0) ? SHRINES[P.lastShrine] : null;
+  if (s){ P.pos.x = s.x - 2; P.pos.z = s.z + 1.5; }
+  else { P.pos.x = pathX(P.pos.z); }
+  P.pos.y = H(P.pos.x, P.pos.z); P.kb.set(0, 0, 0); setPState('move');
+  showToast('Returned to safety', 1.4); return true;
+}
+window.unstuckPlayer = unstuckPlayer;
+addEventListener('keydown', e => { if (e.code === 'KeyU' && mode === 'play') unstuckPlayer(); });
+// Auto-unstuck: trying to move but not moving for 2.5s while in move state.
+let __stuckT = 0, __stuckX = 0, __stuckZ = 0;
+setInterval(() => {
+  if (typeof P === 'undefined' || mode !== 'play' || P.state !== 'move') { __stuckT = 0; return; }
+  const moved = Math.hypot(P.pos.x - __stuckX, P.pos.z - __stuckZ);
+  __stuckX = P.pos.x; __stuckZ = P.pos.z;
+  const trying = (typeof keys !== 'undefined' && Object.values(keys).some(Boolean));
+  if (trying && moved < 0.05) { if (++__stuckT >= 5) { __stuckT = 0; unstuckPlayer(); } }
+  else __stuckT = 0;
+}, 500);
