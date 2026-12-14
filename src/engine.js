@@ -1606,3 +1606,12 @@ setInterval(() => {
   }
   if (prig.root) prig.root.position.y = P.pos.y + __jumpY;
 }, 16);
+
+addEventListener('DOMContentLoaded', () => {
+  const bind = (id, code) => { const b = document.getElementById(id);
+    if (b) b.addEventListener('click', () => {
+      dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true }));
+      dispatchEvent(new KeyboardEvent('keyup', { code, key: code, bubbles: true }));
+    }); };
+  bind('leftBtn', 'ArrowLeft'); bind('rightBtn', 'ArrowRight'); bind('downBtn', 'ArrowDown');
+});

@@ -32,7 +32,12 @@ if(!window.WebGLRenderingContext){addEventListener('DOMContentLoaded',()=>{var b
 </div>
 
 <div id="hud" hidden>
-  <button id="upBtn" type="button" title="Up" aria-label="Up">▲</button>
+  <div id="dpad" aria-label="D-pad">
+    <button id="upBtn" type="button" title="Up" aria-label="Up">▲</button>
+    <button id="leftBtn" type="button" title="Left" aria-label="Left">◀</button>
+    <button id="rightBtn" type="button" title="Right" aria-label="Right">▶</button>
+    <button id="downBtn" type="button" title="Down" aria-label="Down">▼</button>
+  </div>
   <button id="jumpBtn" type="button" title="Jump (X)">Jump</button>
   <button id="unstuckBtn" type="button" title="Unstuck (U)">Unstuck</button>
   <div id="hudCore">

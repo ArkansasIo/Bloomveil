@@ -577,3 +577,12 @@ body[data-title-art] [data-a="seed"],body[data-title-art] .world-seed,body[data-
   width:72px;height:72px;border-radius:50%;border:1px solid rgba(214,178,96,.65);
   background:rgba(10,24,32,.82);color:#f4e8c8;font:600 16px system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
 #jumpBtn:active{transform:scale(.94)}
+
+/* D-pad (left side) */
+#dpad{position:fixed;left:calc(12px + env(safe-area-inset-left));top:50%;transform:translateY(-50%);z-index:60;
+  display:grid;grid-template-columns:52px 52px 52px;grid-template-rows:52px 52px 52px;gap:4px}
+#dpad button{border-radius:14px;border:1px solid rgba(214,178,96,.65);background:rgba(10,24,32,.82);
+  color:#f4e8c8;font-size:22px;cursor:pointer;touch-action:manipulation}
+#dpad button:active{transform:scale(.94)}
+#upBtn{grid-column:2;grid-row:1;position:static;transform:none;width:auto;height:auto}
+#leftBtn{grid-column:1;grid-row:2}#rightBtn{grid-column:3;grid-row:2}#downBtn{grid-column:2;grid-row:3}
