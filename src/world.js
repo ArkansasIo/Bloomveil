@@ -894,7 +894,7 @@ function ambientParticles(c, b){
 // and the cover mural in town. (Scales with the x8 world transform.)
 {
   const artTex = path => {
-    const t = new THREE.TextureLoader().load(cinderveilHost.asset(path));
+    const t = new THREE.TextureLoader().load(cinderveilHost.asset(path), undefined, undefined, () => {});
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
   };
   const artPlane = (path, x, z, w, h, ry, lift = 0) => {
@@ -930,7 +930,7 @@ function ambientParticles(c, b){
 
 // ---------- Asset gallery at spawn (images clearly in-game) ----------
 {
-  const artTex2 = path => { const t = new THREE.TextureLoader().load(cinderveilHost.asset(path)); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const artTex2 = path => { const t = new THREE.TextureLoader().load(cinderveilHost.asset(path), undefined, undefined, () => {}); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const mural = (path, x, z, w, h, ry) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
       new THREE.MeshBasicMaterial({ map: artTex2(path), side: THREE.DoubleSide, fog: true }));

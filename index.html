@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bloomveil</title>
 <script type="importmap">{"imports":{"three":"https://cdnjs.cloudflare.com/ajax/libs/three.js/0.186.1/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/","aura-kit":"./src/aura-kit/kit.js","aura-kit/":"./src/aura-kit/"}}</script>
+<script>
+// Bloomveil error guard: never leave the player on a dead loading screen.
+window.__bloomErrors=[];
+addEventListener('error',e=>{window.__bloomErrors.push(String(e.message||e.type));});
+addEventListener('unhandledrejection',e=>{window.__bloomErrors.push(String(e.reason&&e.reason.message||e.reason));});
+setTimeout(()=>{var b=document.getElementById('bootTitle');
+  if(b&&b.offsetParent!==null&&/Loading/.test(b.textContent)){
+    b.querySelector('p').textContent=window.__bloomErrors.length?
+      'Could not start: '+window.__bloomErrors[0]+' — check connection and reload.':
+      'Still loading… check your connection, then reload.';
+  }},12000);
+if(!window.WebGLRenderingContext){addEventListener('DOMContentLoaded',()=>{var b=document.getElementById('bootTitle');if(b)b.querySelector('p').textContent='WebGL is not available in this browser.';});}
+</script>
 <link rel="stylesheet" href="./src/style.css">
 </head>
 <body data-title-art>
@@ -71,7 +84,6 @@
   <div class="lspin"></div>
 </div>
 
-<script type="module">import {ASSETS} from "./src/assets-data.js";document.getElementById("coverImage").src=ASSETS["assets/cinderveil-cover.jpg"];</script>
 <script type="module" src="./src/game.js"></script>
 </body>
 </html>
