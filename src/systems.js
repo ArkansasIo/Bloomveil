@@ -58,3 +58,29 @@ const SYSTEMS = {
   },
 };
 window.BLOOMVEIL_SYSTEMS = SYSTEMS;
+
+// ---------- Professions (WoW-style) ----------
+SYSTEMS.professions = {
+  maxPrimary: 2, skillCap: 300, ranks: ['Apprentice','Journeyman','Expert','Artisan','Master','Grand Master'],
+  gathering: [
+    ['herbalism','Herbalism','Gather orchids, moonpetals, lily essence'],
+    ['mining','Mining','Mine crystal, pearl ore, frostbloom veins'],
+    ['skinning','Skinning','Skin coral hides, shells, thorn leather'],
+  ],
+  crafting: [
+    ['blacksmithing','Blacksmithing','Forge leaf-blades, plate, shields'],
+    ['alchemy','Alchemy','Brew flasks, elixirs, coats, bombs'],
+    ['enchanting','Enchanting','Enchant gear with spore/pollen runes'],
+    ['tailoring','Tailoring','Weave moss cloaks, robes, bags'],
+    ['leatherworking','Leatherworking','Craft shell armor, thorn gear'],
+    ['engineering','Engineering','Crystal gadgets, stag upgrades, bombs'],
+    ['jewelcrafting','Jewelcrafting','Cut pearls, rings, talismans'],
+  ],
+  secondary: [
+    ['cooking','Cooking','Meals with stat buffs'],
+    ['fishing','Fishing','Reef fish, pearl clams, rare catches'],
+    ['first_aid','First Aid','Petal bandages, antidotes'],
+  ],
+  rules: ['Trainers in Emberhold/cities teach ranks','Skill-ups from gathering/crafting (orange/yellow/green/grey recipes)',
+          'Profession perks at Master rank','Daily cooldown crafts','Profession quests + titles'],
+};
