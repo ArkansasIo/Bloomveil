@@ -1584,3 +1584,25 @@ addEventListener('DOMContentLoaded', () => {
     dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowUp', key: 'ArrowUp', bubbles: true }));
   });
 });
+
+// ---------- Jump (fixed: button + X key + gamepad Cross/A) ----------
+let __jumpY = 0, __jumpVy = 0, __grounded = true;
+function jumpPlayer(){
+  if (mode !== 'play' || P.state !== 'move' || !__grounded) return;
+  __grounded = false; __jumpVy = 7.2;
+  if (typeof fxRoll === 'function') fxRoll(P.pos.clone());
+}
+window.jumpPlayer = jumpPlayer;
+addEventListener('keydown', e => { if (e.code === 'KeyX') jumpPlayer(); });
+addEventListener('DOMContentLoaded', () => {
+  const b = document.getElementById('jumpBtn');
+  if (b) b.addEventListener('click', jumpPlayer);
+});
+setInterval(() => {
+  if (typeof P === 'undefined' || typeof prig === 'undefined') return;
+  if (!__grounded) {
+    __jumpVy -= 22 * 0.016; __jumpY += __jumpVy * 0.016;
+    if (__jumpY <= 0) { __jumpY = 0; __jumpVy = 0; __grounded = true; }
+  }
+  if (prig.root) prig.root.position.y = P.pos.y + __jumpY;
+}, 16);

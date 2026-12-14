@@ -571,3 +571,9 @@ body[data-title-art] [data-a="professions"],body[data-title-art] .professions,
 /* Remove world seed from title screen (keep in Settings/New Game) */
 body[data-title-art] [data-a="seed"],body[data-title-art] .world-seed,body[data-title-art] .seed-row,
 .title-menu [data-a="seed"],.main-menu [data-a="seed"]{display:none !important}
+
+/* Jump button */
+#jumpBtn{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(120px + env(safe-area-inset-bottom));z-index:60;
+  width:72px;height:72px;border-radius:50%;border:1px solid rgba(214,178,96,.65);
+  background:rgba(10,24,32,.82);color:#f4e8c8;font:600 16px system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#jumpBtn:active{transform:scale(.94)}
