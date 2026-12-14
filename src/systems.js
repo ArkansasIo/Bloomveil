@@ -95,3 +95,14 @@ if ('serviceWorker' in navigator) {
   addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
 window.BLOOMVEIL_ONLINE = () => navigator.onLine && localStorage.getItem('bloomveil.mode') !== 'offline';
+
+// ---------- Remaining content pack ----------
+SYSTEMS.remainingContent = {
+  legacyDungeons: ['Catacombs of the Unlit','Sunken Cistern','Hollowfrost Grotto','Gaol of Orl','Orchid Crown Spires','Rootheart Depths'],
+  greatEnemies: ['Orchid Bloom Warden','Saltveil Warden','Starfall Warden','Glassfire Warden','Thornmother','Pearl Moon Knight','Sable Dune Serpent','Frostbloom Elk King'],
+  npcs: ['Lantern Keeper','Petal Merchant','Root Smith','Spore Alchemist','Moon Cartographer','Thorn Exile','Bloom Oracle','Stag Keeper'],
+  spells: ['Petal Barrage','Spore Cloud','Root Snare','Moonlight Spear','Coral Ward','Bloom Heal','Thorn Lash','Pollen Nova','Frostbloom Shards','Pearl Beam'],
+  endings: ['Bloom Restored','Thorn Ascendant','Pearl Moon Eternal'],
+  sideQuests: ['Lost Lanterns (10)','Profession mastery quests','Map fragment hunt','Spirit ash collection','Great Bloom collection','Settlement rebuilding'],
+  newGamePlus: 'NG+ to NG+7 scaling, remixed foes, +1 talisman pouch at NG+2',
+};
