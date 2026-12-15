@@ -212,86 +212,6 @@ function ridgeAmt(x, z, rd){
   for (const A of ARENAS){ const da = Math.hypot(x - A.x, z - A.z); a *= 1 - sstep(A.R + 10, A.R + 1, da); }
   return a;
 }
-// ---------- rivers, lakes and falls (Bloomveil landscape pass) ----------
-// Water bodies are carved into the heightmap here so every system that
-// asks H() (terrain, props, foes, the player) agrees on the ground.
-const LAKES = [
-  { id: 'petalmere', name: 'Petalmere', macro: 'core', x: 150, z: 118, R: 24, depth: 2.2 },
-  { id: 'rimeglass', name: 'Rimeglass Tarn', macro: 'heights', x: 365, z: 122, R: 22, depth: 2, ice: true },
-  { id: 'goldmere', name: 'The Golden Mere', macro: 'crown', x: 150, z: -300, R: 18, depth: 1.8 },
-  { id: 'orlwest', name: 'Pool of the West Falls', macro: 'city', x: -258, z: 470, R: 11, depth: 1.6 },
-  { id: 'orleast', name: 'Pool of the East Falls', macro: 'city', x: 258, z: 470, R: 11, depth: 1.6 },
-  { id: 'moonpool', name: 'The Moonpool', macro: 'heights', x: 458, z: -640, R: 10, depth: 1.6 },
-];
-const RIVERS = [
-  { id: 'petalrun', name: 'The Petalrun', w: 5, pts: [[134, 132], [100, 142], [40, 152], [-20, 150], [-80, 140], [-150, 118], [-205, 96]] },
-  { id: 'rimeflow', name: 'The Rimeflow', w: 4, ice: true, pts: [[384, 108], [430, 98], [480, 85], [530, 70]] },
-  { id: 'moonrill', name: 'The Moonrill', w: 3, pts: [[386, -604], [350, -622], [312, -650], [292, -680]] },
-  { id: 'glassrun', name: 'The Molten Glassrun', w: 4, glow: true, pts: [[-600, -440], [-565, -515], [-600, -600], [-652, -655]] },
-];
-const FALLS = [ // cliff + waterfall pouring toward (tx, tz)
-  { lake: 'petalmere', x: 178, z: 98, h: 18, w: 7 },
-  { lake: 'rimeglass', x: 392, z: 104, h: 16, w: 6, ice: true },
-  { lake: 'orlwest', x: -278, z: 470, h: 22, w: 6 },
-  { lake: 'orleast', x: 278, z: 470, h: 22, w: 6 },
-  { lake: 'moonpool', x: 476, z: -656, h: 14, w: 5 },
-];
-LAKES.forEach(L => {
-  let m = biomeH(L.x, L.z);
-  for (let i = 0; i < 16; i++){ const a = i / 16 * TAU; m = Math.min(m, biomeH(L.x + Math.cos(a) * (L.R + 4), L.z + Math.sin(a) * (L.R + 4))); }
-  L.level = m - 0.5;
-});
-FALLS.forEach(F => { const L = LAKES.find(l => l.id === F.lake); F.tx = L.x; F.tz = L.z; F.yaw = Math.atan2(L.x - F.x, L.z - F.z); F.base = L.level; });
-RIVERS.forEach(R => {
-  const S = [];
-  for (let i = 0; i < R.pts.length - 1; i++){
-    const [ax, az] = R.pts[i], [bx, bz] = R.pts[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 6));
-    for (let k = 0; k < n; k++){ const t = k / n; S.push({ x: lerp(ax, bx, t), z: lerp(az, bz, t) }); }
-  }
-  S.push({ x: R.pts[R.pts.length - 1][0], z: R.pts[R.pts.length - 1][1] });
-  let run = 1e9;
-  S.forEach((s, i) => {
-    const nx = S[Math.min(i + 1, S.length - 1)], pv = S[Math.max(i - 1, 0)], dx = nx.x - pv.x, dz = nx.z - pv.z, l = Math.hypot(dx, dz) || 1;
-    s.nx = -dz / l; s.nz = dx / l;
-    const o = R.w + 6, g = Math.min(biomeH(s.x, s.z), biomeH(s.x + s.nx * o, s.z + s.nz * o), biomeH(s.x - s.nx * o, s.z - s.nz * o));
-    run = Math.min(run, g - 0.6); s.lvl = run;
-  });
-  const src = LAKES.find(L => Math.hypot(L.x - S[0].x, L.z - S[0].z) < L.R + 20);
-  if (src) S.forEach(s => s.lvl = Math.min(s.lvl, src.level));
-  R.S = S;
-  // where a road crosses, the road runs on a causeway bridge (the ground there keeps road height)
-  R.bridges = [];
-  S.forEach(q => { const rc = roadNear(q.x, q.z); if (rc.d < 4 && !R.bridges.some(b => Math.hypot(b.x - rc.x, b.z - rc.z) < 30)) R.bridges.push({ x: rc.x, z: rc.z }); });
-  R.x0 = Math.min(...S.map(s => s.x)) - R.w - 12; R.x1 = Math.max(...S.map(s => s.x)) + R.w + 12;
-  R.z0 = Math.min(...S.map(s => s.z)) - R.w - 12; R.z1 = Math.max(...S.map(s => s.z)) + R.w + 12;
-});
-// nearest point of a river: distance, water level, and sample index
-function riverNear(R, x, z){
-  let bd = 1e9, bl = 0, bi = 0; const S = R.S;
-  for (let i = 0; i < S.length - 1; i++){
-    const a = S[i], b = S[i + 1], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
-    const t = clamp(((x - a.x) * dx + (z - a.z) * dz) / l2, 0, 1), px = a.x + dx * t, pz = a.z + dz * t, d = Math.hypot(x - px, z - pz);
-    if (d < bd){ bd = d; bl = lerp(a.lvl, b.lvl, t); bi = i + t; }
-  }
-  return [bd, bl, bi];
-}
-function landCarve(x, z, h, rd){
-  const keep = sstep(5, 14, rd);
-  for (const L of LAKES){
-    if (keep <= 0) break;
-    const d = Math.hypot(x - L.x, z - L.z); if (d > L.R + 10) continue;
-    const bed = d < L.R ? L.level - L.depth * (1 - (d / L.R) ** 2) - 0.15 : lerp(L.level + 0.1, h, sstep(L.R, L.R + 10, d));
-    h = lerp(h, Math.min(h, bed), keep);
-  }
-  for (const R of RIVERS){
-    if (x < R.x0 || x > R.x1 || z < R.z0 || z > R.z1) continue;
-    if (rd < 5.2 && R.bridges.some(b => Math.hypot(x - b.x, z - b.z) < R.w + 14)) continue;
-    const [d, lvl] = riverNear(R, x, z); if (d > R.w + 8) continue;
-    const bed = d < R.w ? lvl - 1.3 * (1 - (d / R.w) ** 2) - 0.15 : lerp(lvl + 0.1, h, sstep(R.w, R.w + 8, d));
-    h = Math.min(h, bed);
-  }
-  return h;
-}
 function H(x, z){
   if (x > DUN_X0) return DUN_Y;
   let h = biomeH(x, z);
@@ -299,7 +219,6 @@ function H(x, z){
   const rg = ridgeAmt(x, z, rd);
   if (rg > 0) h += rg * (34 + fbm(x * 0.02 + 40, z * 0.02 - 17, 4) * 62);
   if (rd < 18){ const pf = sstep(18, 3, rd); h = lerp(h, roadBase(rc), pf * 0.85); }
-  h = landCarve(x, z, h, rd);
   for (const A of ARENAS){ const da = Math.hypot(x - A.x, z - A.z); if (da < A.R + 14) h = lerp(h, A.h, sstep(A.R + 14, A.R + 2, da)); }
   return h;
 }
@@ -1666,7 +1585,7 @@ addEventListener('DOMContentLoaded', () => {
   });
 });
 
-// ---------- Jump (fixed: button + X key + gamepad Cross/A) ----------
+// ---------- Jump (fixed: button + X/V keys) ----------
 let __jumpY = 0, __jumpVy = 0, __grounded = true;
 function jumpPlayer(){
   if (mode !== 'play' || P.state !== 'move' || !__grounded) return;
@@ -1674,7 +1593,7 @@ function jumpPlayer(){
   if (typeof fxRoll === 'function') fxRoll(P.pos.clone());
 }
 window.jumpPlayer = jumpPlayer;
-addEventListener('keydown', e => { if (e.code === 'KeyX') jumpPlayer(); });
+addEventListener('keydown', e => { if (e.code === 'KeyX' || e.code === 'KeyV') jumpPlayer(); });
 addEventListener('DOMContentLoaded', () => {
   const b = document.getElementById('jumpBtn');
   if (b) b.addEventListener('click', jumpPlayer);
