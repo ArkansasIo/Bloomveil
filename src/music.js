@@ -140,7 +140,7 @@ function ambientTrack(){
   if (mode === 'title' || !eq) return 'title';
   const D = dunAt(P.pos.x); if (D) return D.id;
   const r = regionAt(P.pos.x, P.pos.z);
-  if (r.id === 'town') return 'town';
+  if (r.id === 'town' || r.settlement) return 'town';
   if (r.id === 'dais') return 'dais';
   return { core: 'reach', fen: 'fen', heights: 'heights', city: 'city', crown: 'crown' }[r.macro] || 'reach';
 }

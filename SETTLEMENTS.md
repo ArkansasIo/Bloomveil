@@ -18,3 +18,17 @@ gardens, graveyards/shrines, ruins with rubble, caves, waterfalls, rivers/
 ponds, cliffs/arches, ambient wildlife (spore sprites, stag herds, birds),
 NPC routines in settlements, interior hints (lit windows, doors).
 Assets: bloomveil-towns.jpg (6), bloomveil-cities.jpg (4) as murals/reference.
+
+## Built in-game (1.2.0)
+| Settlement | Region | Centre (x, z) | Built from |
+|---|---|---|---|
+| Emberhold | Hollow Reach | (0, 200) | existing town |
+| Lily Fen stilt village | Mirewater Fen | along west road | existing stilt huts |
+| Orl, Waterfall Capital | south | (0, 270–690) | existing city |
+| Coral Cove | Saltveil Coast | (-585, 300) | shell houses, docks, boats, tide pools |
+| Saltveil Reef Port | Saltveil Coast | (-541, 546) | harbour wall, towers, docks, ships, Drowned Bell |
+| Glasshollow | Frostmantle Heights | (480, -112) | glass conservatories, crystal garden, pines |
+| Moonroot Boughs | Moonroot Weald | (318, -505) | treehouses, rope bridges, glow mushrooms, stag statue |
+| Pearlwell Oasis | Sable Dunes | (655, -478) | pond, coral palms, tents, marble houses, well shrine |
+| Starfall Spires | Starfall Basin | (610, 380) | crystal spires, houses, fallen observatory dome |
+| Orchid Crown City | Crownlands | (-140, -575) | walled palace, orchid towers, golden avenue, pollen fields |

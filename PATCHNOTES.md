@@ -1,5 +1,19 @@
 # Bloomveil — Patch Notes
 
+## 1.2.0 "Villages of the Veil" — Dec 14, 2026
+- Seven new settlements built in-world, each with a Bloom Lantern (fast travel),
+  its own area banner and town music:
+  Coral Cove (-585, 300), Saltveil Reef Port (-541, 546), Glasshollow (480, -112),
+  Moonroot Boughs (318, -505), Pearlwell Oasis (655, -478),
+  Starfall Spires (610, 380), Orchid Crown City (-140, -575).
+- 13 OBJ meshes from meshes/ now load in-game as instanced world dressing
+  (~870 placements): giant flowers + pollen fields, bloom trees, glow mushrooms,
+  crystal clusters, frostbloom pines, moss rocks, road lantern posts, thorn gates
+  at settlement roads, gardener-knight / pearl-stag / orchid-warden statues.
+- All 70 images written out as real files under assets/ (ashforge-engine.png is
+  now a true PNG).
+- Offline cache bumped to bloomveil-v1.2.0.
+
 ## 1.1.0 "Settlements & Seeds" — Dec 14, 2026
 - Towns/villages/cities designed + world detail pass.
 - Procedural world seed (?seed=, Minecraft-style, shareable).

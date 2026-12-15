@@ -570,6 +570,327 @@ for (let i = 0; i < 12; i++){ const a = i / 12 * TAU; if (Math.abs(Math.sin(a)) 
 }
 
 // =====================================================================
+//  Bloomveil settlements — the villages and cities of SETTLEMENTS.md
+//  Coral Cove, Glasshollow, Moonroot Boughs, Pearlwell Oasis,
+//  Starfall Spires, Saltveil Reef Port and the Orchid Crown City,
+//  plus world dressing from the OBJ meshes in meshes/.
+// =====================================================================
+BGEO.dome = new THREE.SphereGeometry(1, 18, 10, 0, TAU, 0, Math.PI / 2);
+BGEO.sph = new THREE.SphereGeometry(1, 14, 10);
+BGEO.disc = new THREE.CylinderGeometry(1, 1, 1, 28);
+BMAT.pearl = mat(0xffffff, { roughness: 0.32, metalness: 0.25, envMapIntensity: 1.2, flatShading: false });
+BMAT.bio = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x3fe0c8, emissiveIntensity: 0.9, roughness: 0.4 });
+BMAT.leaf = mat(0xffffff, { roughness: 0.85, metalness: 0 });
+BMAT.cloth = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, side: THREE.DoubleSide });
+
+const SETTLEMENTS = [];
+const SHELL = [0xf3e6dc, 0xf2c7c0, 0xe9d7f0, 0xd8efe8];
+const CORAL = [0xe8826e, 0xf2a08c, 0xd9667a, 0xffb59a];
+const groundY = (x, z) => Math.max(H(x, z), WATER_Y);
+// nearest free, walkable spot within `r` of (x, z); null if none
+function freeSpot(x, z, r, pad = 3, road = 7){
+  for (let k = 0; k < 40; k++){
+    const a = k * 2.399, d = k === 0 ? 0 : Math.sqrt(k / 40) * r;
+    const px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
+    if (walkable(px, pz) && !zoneHit(px, pz, pad) && roadNear(px, pz).d > road) return [px, pz];
+  }
+  return null;
+}
+function settlement(id, name, macro, x, z, R, kind){
+  const S = { id, name, macro, x, z, R, kind, n: 0 };
+  SETTLEMENTS.push(S);
+  REGIONS.push({ id, name, macro, settlement: true });
+  REG[id] = REGIONS[REGIONS.length - 1];
+  return S;
+}
+
+// ---------- building blocks ----------
+function shellHouse(x, z, yaw, stilts){
+  const y = stilts ? Math.max(H(x, z), WATER_Y) + 1.8 : H(x, z), col = pick(SHELL), roof = pick(CORAL);
+  if (stilts) [[-2, -2], [2, -2], [-2, 2], [2, 2]].forEach(([a, b]) => addB('cyl', 'wood', x + a, y - 1.2, z + b, 0.3, 3.4, 0.3, 0, 0, 0, tint(WOOD_D)));
+  if (stilts) addB('disc', 'wood', x, y - 0.1, z, 6.4, 0.3, 6.4, 0, 0, 0, tint(WOOD));
+  addB('cyl', 'pearl', x, y + 1.6, z, 5.2, 3.2, 5.2, 0, yaw, 0, tint(col));
+  addB('dome', 'pearl', x, y + 3.2, z, 2.9, 2.2, 2.9, 0, yaw, 0, tint(roof));
+  addB('cone', 'pearl', x, y + 5.6, z, 0.9, 2.6, 0.9, 0.08, yaw, 0, tint(col, 0.05));
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  addB('box', 'wood', x + s * 2.55, y + 1.1, z + c * 2.55, 1.3, 2.2, 0.2, 0, yaw, 0, tint(WOOD_D));
+  addB('sph', 'glow', x + s * 2.7 + c * 1.1, y + 2.5, z + c * 2.7 - s * 1.1, 0.22, 0.22, 0.22, 0, 0, 0, 0xffffff);
+  addCol(x, z, 2.9); zone(x, z, 5);
+}
+function dock(x0, z0, x1, z1, w = 3){
+  const len = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(x1 - x0, z1 - z0), n = Math.ceil(len / 4);
+  for (let i = 0; i <= n; i++){
+    const t = i / n, x = lerp(x0, x1, t), z = lerp(z0, z1, t), y = WATER_Y + 0.9;
+    addB('box', 'wood', x, y, z, w, 0.25, 4.2, 0, yaw, 0, tint(WOOD));
+    [-1, 1].forEach(sd => { const px = x + Math.cos(yaw) * sd * w / 2, pz = z - Math.sin(yaw) * sd * w / 2; addB('cyl', 'wood', px, y - 1.2, pz, 0.32, 3, 0.32, 0, 0, 0, tint(WOOD_D)); });
+  }
+}
+function ship(x, z, yaw, L = 12){
+  const y = WATER_Y + 0.5, c = Math.cos(yaw), s = Math.sin(yaw);
+  addB('box', 'wood', x, y, z, L * 0.32, 1.6, L, 0, yaw, 0, tint(0x6b4a34));
+  addB('cone4', 'wood', x + s * L * 0.58, y + 0.2, z + c * L * 0.58, L * 0.32, 1.6, L * 0.2, Math.PI / 2, yaw, 0, tint(0x6b4a34));
+  addB('box', 'wood', x, y + 1, z, L * 0.3, 0.2, L * 0.95, 0, yaw, 0, tint(0x8a6a4a));
+  [-0.2, 0.2].forEach(o => {
+    const mx = x + s * L * o, mz = z + c * L * o, h = L * 0.75;
+    addB('cyl', 'wood', mx, y + h / 2, mz, 0.35, h, 0.35, 0, 0, 0, tint(WOOD_D));
+    addB('box', 'cloth', mx, y + h * 0.6, mz, L * 0.42, h * 0.55, 0.08, 0, yaw + Math.PI / 2, 0, tint(pick(SHELL)));
+  });
+  addCol(x, z, L * 0.3);
+}
+function crystalSpire(x, z, h, col){
+  const y = H(x, z);
+  addB('cyl', 'stone', x, y + h / 2, z, 3.6, h, 3.6, 0, rr(0, 3), 0, tint(0xc9c7e8));
+  addB('oct', 'ice', x, y + h + 3, z, 2.2, 5.5, 2.2, 0, rr(0, 3), 0, tint(col));
+  for (let i = 0; i < 3; i++){ const a = i / 3 * TAU; addB('oct', 'ice', x + Math.cos(a) * 2, y + h * 0.7, z + Math.sin(a) * 2, 0.8, 2.6, 0.8, Math.cos(a) * 0.5, a, Math.sin(a) * 0.5, tint(col)); }
+  addB('sph', 'bio', x, y + h + 3, z, 0.7, 0.7, 0.7, 0, 0, 0, 0xb9a8ff);
+  addCol(x, z, 2.1); zone(x, z, 5);
+}
+function conservatory(x, z, r){
+  const y = H(x, z);
+  addB('disc', 'stone', x, y + 0.4, z, r * 2 + 1, 0.8, r * 2 + 1, 0, 0, 0, tint(0xdfe8ee));
+  addB('dome', 'ice', x, y + 0.8, z, r, r * 0.95, r, 0, 0, 0, tint(0xc8f0ff));
+  for (let i = 0; i < 8; i++){ const a = i / 8 * TAU; addB('box', 'gold', x + Math.cos(a) * r * 0.5, y + 0.8 + r * 0.6, z + Math.sin(a) * r * 0.5, 0.18, r * 1.1, 0.18, Math.cos(a) * 0.9, -a, Math.sin(a) * 0.9, 0xd8b860); }
+  for (let i = 0; i < 4; i++){ const a = rr(0, TAU), d = rr(0, r * 0.5); addB('oct', 'bio', x + Math.cos(a) * d, y + 1.6, z + Math.sin(a) * d, 0.5, 1.6, 0.5, 0, a, 0, pick([0x9fe8ff, 0xffc4e0, 0xc8ffd8])); }
+  addB('sph', 'gold', x, y + 0.8 + r * 0.95, z, 0.5, 0.5, 0.5, 0, 0, 0, 0xd8b860);
+  const n = Math.round(TAU * r / 2); for (let i = 0; i < n; i++){ const a = i / n * TAU; if (Math.abs(angDiff(a, Math.PI / 2)) < 0.3) continue; addCol(x + Math.cos(a) * r, z + Math.sin(a) * r, 1.1); }
+  zone(x, z, r + 3);
+}
+function treehouse(x, z){
+  const y = H(x, z), h = rr(15, 19), col = tint(0x5a4a6a);
+  addB('cyl', 'wood', x, y + h / 2, z, 3.6, h, 3.6, 0, 0, 0, col);
+  for (let i = 0; i < 5; i++){ const a = i / 5 * TAU + rr(0, 1); addB('cyl', 'wood', x + Math.cos(a) * 2.2, y + 0.8, z + Math.sin(a) * 2.2, 1, 3.4, 1, Math.sin(a) * 0.7, 0, -Math.cos(a) * 0.7, col); }
+  const decks = [h * 0.5, h * 0.82];
+  decks.forEach((dy, k) => {
+    const R = k ? 4 : 5.5;
+    addB('disc', 'wood', x, y + dy, z, R * 2, 0.35, R * 2, 0, 0, 0, tint(WOOD));
+    addB('cyl', 'wood', x, y + dy + 0.6, z, R * 2.05, 1.0, R * 2.05, 0, 0, 0, tint(WOOD_D));
+    if (!k){ const a = rr(0, TAU), hx = x + Math.cos(a) * 3, hz = z + Math.sin(a) * 3; addB('box', 'wood', hx, y + dy + 1.5, hz, 3.4, 2.8, 3.4, 0, a, 0, tint(0x6a5a7a)); addB('cone4', 'wood', hx, y + dy + 3.8, hz, 4.4, 1.8, 4.4, 0, a, 0, tint(0x4b3f78)); }
+  });
+  addB('sph', 'leaf', x, y + h + 3, z, 8.5, 5.5, 8.5, 0, rr(0, 3), 0, tint(pick([0x2e6a6e, 0x3a5a8a, 0x2a7a5e])));
+  addB('sph', 'bio', x + 3, y + decks[0] - 0.8, z - 2, 0.45, 0.45, 0.45, 0, 0, 0, 0x9ad8ff);
+  addB('sph', 'bio', x - 3, y + decks[1] - 0.8, z + 2, 0.45, 0.45, 0.45, 0, 0, 0, 0xd0a8ff);
+  addCol(x, z, 2.2); zone(x, z, 7);
+  return { x, z, y: y + decks[0] };
+}
+function ropeBridge(a, b){
+  const len = Math.hypot(b.x - a.x, b.z - a.z) - 9, yaw = Math.atan2(b.x - a.x, b.z - a.z);
+  if (len < 4) return;
+  const n = Math.ceil(len / 1.2), ux = Math.sin(yaw), uz = Math.cos(yaw);
+  for (let i = 0; i <= n; i++){
+    const t = i / n, sag = Math.sin(t * Math.PI) * 1.2, x = a.x + ux * (4.5 + t * len), z = a.z + uz * (4.5 + t * len), y = lerp(a.y, b.y, t) - sag;
+    addB('box', 'wood', x, y, z, 1.8, 0.15, 0.9, 0, yaw, 0, tint(WOOD));
+  }
+}
+function glowShroom(x, z, s){
+  const y = H(x, z);
+  addB('cyl', 'pearl', x, y + s * 0.6, z, s * 0.3, s * 1.2, s * 0.3, 0, 0, 0, 0xe8e0f0);
+  addB('dome', 'bio', x, y + s * 1.15, z, s * 0.8, s * 0.45, s * 0.8, 0, 0, 0, pick([0x7fe8ff, 0xb59aff, 0x8affc8]));
+}
+function coralPalm(x, z, h){
+  const y = H(x, z), lean = rr(-0.25, 0.25), yaw = rr(0, TAU);
+  let px = x, py = y, pz = z;
+  for (let i = 0; i < 5; i++){
+    const seg = h / 5, t = lean * (i + 1) / 5;
+    addB('cyl', 'wood', px + Math.sin(yaw) * Math.sin(t) * seg / 2, py + seg / 2, pz + Math.cos(yaw) * Math.sin(t) * seg / 2, 0.55 - i * 0.05, seg + 0.1, 0.55 - i * 0.05, Math.cos(yaw) * t, 0, -Math.sin(yaw) * t, tint(0xb89a78));
+    px += Math.sin(yaw) * Math.sin(t) * seg; pz += Math.cos(yaw) * Math.sin(t) * seg; py += seg * 0.98;
+  }
+  for (let i = 0; i < 7; i++){ const a = i / 7 * TAU; addB('box', 'leaf', px + Math.cos(a) * 1.6, py - 0.2, pz + Math.sin(a) * 1.6, 3.6, 0.15, 0.9, 0, -a, -0.35, tint(i % 2 ? 0xf2a08c : 0x2e9a8a)); }
+  addCol(x, z, 0.6);
+}
+function tent(x, z, yaw, col){
+  const y = H(x, z);
+  addB('cone4', 'cloth', x, y + 1.4, z, 4.2, 2.8, 4.2, 0, yaw, 0, tint(col));
+  addB('cyl', 'wood', x, y + 1.6, z, 0.12, 3.2, 0.12, 0, 0, 0, tint(WOOD_D));
+  addCol(x, z, 1.8); zone(x, z, 3.5);
+}
+function pond(x, z, r){
+  const p = new THREE.Mesh(new THREE.CircleGeometry(r, 40), water.material);
+  p.rotation.x = -Math.PI / 2; p.position.set(x, H(x, z) + 0.15, z); p.receiveShadow = true; scene.add(p); OVER.push(p);
+  const n = Math.round(TAU * r / 1.8);
+  for (let i = 0; i < n; i++){ const a = i / n * TAU; addB('box', 'stone', x + Math.cos(a) * r, H(x, z) + 0.2, z + Math.sin(a) * r, 2.1, 0.6, 1, 0, -a + Math.PI / 2, 0, tint(0xe8dcc4)); }
+  zone(x, z, r + 2);
+}
+
+// mesh dressing list, filled in by the settlements and scatter below
+const DRESS = {};
+function dress(name, x, z, s = 1, yaw = rr(0, TAU), col = 0xffffff, y = null){
+  (DRESS[name] = DRESS[name] || []).push([x, y === null ? H(x, z) : y, z, s, yaw, col]);
+}
+
+// ---------- 1. Coral Cove — fishing village on the Saltveil coast ----------
+{
+  const S = settlement('coralcove', 'Coral Cove', 'fen', -585, 300, 60, 'village');
+  for (let i = 0; i < 12; i++){
+    const a = i / 12 * TAU + rr(-0.2, 0.2), d = rr(16, 44), x = S.x + Math.cos(a) * d, z = S.z + Math.sin(a) * d;
+    if (zoneHit(x, z, 3) || roadNear(x, z).d < 7) continue;
+    shellHouse(x, z, Math.atan2(S.x - x, S.z - z), H(x, z) < WATER_Y + 0.6); S.n++;
+  }
+  dock(S.x - 8, S.z + 6, S.x - 46, S.z + 30); dock(S.x + 10, S.z - 10, S.x + 10, S.z - 48, 2.6);
+  ship(S.x - 52, S.z + 40, 0.9, 10); ship(S.x + 18, S.z - 54, 0.1, 8); ship(S.x - 30, S.z + 50, 2.2, 7);
+  for (let i = 0; i < 8; i++){ const x = S.x + rr(-50, 50), z = S.z + rr(-50, 50); if (zoneHit(x, z, 2)) continue; addB('disc', 'ice', x, groundY(x, z) + 0.05, z, rr(2, 4.5), 0.2, rr(2, 4.5), 0, 0, 0, 0x4fd6c8); for (let k = 0; k < 4; k++) addB('oct', 'pearl', x + rr(-2, 2), groundY(x, z) + 0.3, z + rr(-2, 2), 0.35, 0.6, 0.35, 0, rr(0, 3), 0, pick(CORAL)); }
+}
+// ---------- 2. Saltveil Reef Port — the coral city around the Drowned Bell ----------
+{
+  const salt = FRONTIERS[0], [sx, sz] = salt.site;
+  const S = settlement('reefport', 'Saltveil Reef Port', 'fen', sx - 70, sz - 10, 80, 'city');
+  // harbour wall of coral-stone, docks and ships
+  for (let i = 0; i < 9; i++){ const a = Math.PI * 0.55 + i / 8 * Math.PI * 0.9, x = S.x + Math.cos(a) * 62, z = S.z + Math.sin(a) * 62; addB('box', 'pearl', x, WATER_Y + 1.5, z, 13, 3.6, 2.6, 0, -a + Math.PI / 2, 0, tint(0xe9b8a8)); addCol(x, z, 2); if (i % 2 === 0) tower(x, z, 9, 2.2, 0xf2c7c0, 0xe8826e); }
+  for (let i = 0; i < 4; i++){ const z = S.z - 30 + i * 18; dock(S.x + 18, z, S.x - 26, z, 3.4); ship(S.x - 34, z + 6, Math.PI / 2 + rr(-0.15, 0.15), rr(11, 16)); }
+  for (let i = 0; i < 14; i++){
+    const x = S.x + rr(10, 60), z = S.z + rr(-55, 55);
+    if (zoneHit(x, z, 3)) continue;
+    shellHouse(x, z, Math.atan2(S.x - x, S.z - z), true); S.n++;
+  }
+  // the Drowned Bell: a gold bell in a coral frame, half in the tide
+  const bx = sx - 26, bz = sz + 18, by = WATER_Y;
+  [-1, 1].forEach(sd => addB('cyl', 'pearl', bx + sd * 6, by + 6, bz, 1.6, 14, 1.6, 0, 0, sd * 0.06, tint(0xe8826e)));
+  addB('box', 'pearl', bx, by + 13, bz, 15, 1.4, 1.8, 0, 0, 0, tint(0xe8826e));
+  addB('dome', 'gold', bx, by + 3.2, bz, 4.2, 7.5, 4.2, Math.PI, 0, 0.15, 0xd8b860);
+  addB('disc', 'gold', bx + 0.4, by + 3, bz, 9, 0.6, 9, 0, 0, 0.15, 0xb89a50);
+  addCol(bx, bz, 4.5); zone(bx, bz, 9);
+}
+// ---------- 3. Glasshollow — conservatory village in Frostmantle Heights ----------
+{
+  const S = settlement('glasshollow', 'Glasshollow', 'heights', 480, -112, 55, 'village');
+  const big = freeSpot(S.x, S.z, 20, 10); if (big){ conservatory(big[0], big[1], 11); S.n++; }
+  for (let i = 0; i < 14; i++){
+    const a = i / 14 * TAU, sp = freeSpot(S.x + Math.cos(a) * rr(22, 42), S.z + Math.sin(a) * rr(22, 42), 10, 5); if (!sp) continue;
+    if (i % 3 === 0) conservatory(sp[0], sp[1], rr(4.5, 6.5));
+    else building(sp[0], sp[1], rr(7, 9), rr(6, 8), rr(3.5, 4.5), Math.atan2(S.x - sp[0], S.z - sp[1]), pick([0xdfe8ee, 0xc8dce6, 0xe9e2f4]), 'peak');
+    S.n++;
+  }
+  for (let i = 0; i < 26; i++){ const x = S.x + rr(-50, 50), z = S.z + rr(-50, 50); if (!walkable(x, z) || zoneHit(x, z, 1) || roadNear(x, z).d < 6) continue; addB('oct', 'ice', x, H(x, z) + 0.8, z, rr(0.4, 0.9), rr(1.2, 2.6), rr(0.4, 0.9), rr(-0.3, 0.3), rr(0, 3), rr(-0.3, 0.3), pick([0xbff0ff, 0xd8c8ff, 0xffd8f0])); }
+  for (let i = 0; i < 18; i++){ const sp = freeSpot(S.x + rr(-60, 60), S.z + rr(-60, 60), 12, 2, 6); if (sp) dress('frostbloom_pine', sp[0], sp[1], rr(0.9, 1.5), undefined, 0xdff4f8); }
+}
+// ---------- 4. Moonroot Boughs — treehouse village in the weald ----------
+{
+  const S = settlement('moonboughs', 'Moonroot Boughs', 'heights', 318, -505, 50, 'village');
+  const trees = [];
+  for (let i = 0; i < 9; i++){
+    const a = i / 9 * TAU + rr(-0.2, 0.2), sp = freeSpot(S.x + Math.cos(a) * rr(14, 36), S.z + Math.sin(a) * rr(14, 36), 10, 6, 8);
+    if (sp){ trees.push(treehouse(sp[0], sp[1])); S.n++; }
+  }
+  trees.forEach((t, i) => { const nx = trees.slice(i + 1).sort((p, q) => Math.hypot(p.x - t.x, p.z - t.z) - Math.hypot(q.x - t.x, q.z - t.z))[0]; if (nx && Math.hypot(nx.x - t.x, nx.z - t.z) < 30) ropeBridge(t, nx); });
+  for (let i = 0; i < 60; i++){ const x = S.x + rr(-55, 55), z = S.z + rr(-55, 55); if (!walkable(x, z) || zoneHit(x, z, 1)) continue; if (i % 3) glowShroom(x, z, rr(0.5, 1.6)); else dress('glow_mushroom', x, z, rr(0.8, 1.8), undefined, pick([0x9ad8ff, 0xc8a8ff, 0xa8ffd8])); }
+  const st = freeSpot(S.x, S.z, 14, 4, 6); if (st){ addB('box', 'stone', st[0], H(...st) + 0.6, st[1], 4, 1.2, 2.4, 0, 0, 0, 0xd8d8e8); dress('pearl_stag', st[0], st[1], 1.1, 0.4, 0xf4f0ff, H(...st) + 1.2); addCol(st[0], st[1], 2.2); zone(st[0], st[1], 4); }
+}
+// ---------- 5. Pearlwell Oasis — in the Sable Dunes ----------
+{
+  const S = settlement('pearlwell', 'Pearlwell Oasis', 'heights', 655, -478, 45, 'village');
+  pond(S.x, S.z, 11);
+  // well shrine
+  const wx = S.x + 18, wz = S.z - 4, wy = H(wx, wz);
+  addB('cyl', 'stone', wx, wy + 0.6, wz, 3, 1.2, 3, 0, 0, 0, 0xe8dcc4);
+  [[-1.8, -1.8], [1.8, -1.8], [-1.8, 1.8], [1.8, 1.8]].forEach(([a, b]) => addB('cyl', 'pearl', wx + a, wy + 2.2, wz + b, 0.5, 4.4, 0.5, 0, 0, 0, 0xf3e6dc));
+  addB('dome', 'gold', wx, wy + 4.4, wz, 2.8, 2, 2.8, 0, 0, 0, 0xd8b860); addCol(wx, wz, 2.4); zone(wx, wz, 4);
+  for (let i = 0; i < 14; i++){ const a = i / 14 * TAU, x = S.x + Math.cos(a) * rr(13, 16), z = S.z + Math.sin(a) * rr(13, 16); if (!zoneHit(x, z, 1.5) && walkable(x, z)) coralPalm(x, z, rr(7, 11)); }
+  for (let i = 0; i < 10; i++){ const a = i / 10 * TAU + 0.3, sp = freeSpot(S.x + Math.cos(a) * rr(22, 38), S.z + Math.sin(a) * rr(22, 38), 8, 2, 5); if (!sp) continue; if (i % 3 === 2) dress('marble_house', sp[0], sp[1], 0.9, Math.atan2(S.x - sp[0], S.z - sp[1]), 0xf3e6dc); else tent(sp[0], sp[1], rr(0, TAU), pick([0x2e8a7e, 0xf3e6dc, 0xe8826e, 0x6a5aa8])); if (i % 3 === 2){ addCol(sp[0], sp[1], 3.6); zone(sp[0], sp[1], 5); } S.n++; }
+}
+// ---------- 6. Starfall Spires — the crystal city of the basin ----------
+{
+  const S = settlement('starspires', 'Starfall Spires', 'heights', 610, 380, 70, 'city');
+  for (let i = 0; i < 7; i++){ const a = i / 7 * TAU, sp = freeSpot(S.x + Math.cos(a) * 34, S.z + Math.sin(a) * 34, 12, 4); if (sp) crystalSpire(sp[0], sp[1], rr(14, 24), pick([0xa091ff, 0xc8b8ff, 0x9fd8ff])); }
+  const c = freeSpot(S.x, S.z, 12, 8); if (c) crystalSpire(c[0], c[1], 34, 0xd8c8ff);
+  for (let i = 0; i < 30; i++){
+    const sp = freeSpot(S.x + rr(-60, 60), S.z + rr(-60, 60), 8, 4); if (!sp) continue;
+    building(sp[0], sp[1], rr(8, 12), rr(8, 11), rr(5, 9), Math.atan2(S.x - sp[0], S.z - sp[1]), pick([0xc9c7e8, 0xd8d4f0, 0xb8b4dc]), pick(['flat', 'flat', 'peak'])); S.n++;
+  }
+  // the fallen observatory dome near the basin's lantern
+  const [tx, tz] = FRONTIERS[1].site, ox = tx + 26, oz = tz - 20, oy = H(ox, oz);
+  addB('dome', 'pearl', ox, oy - 1, oz, 9, 7, 9, 0.5, 0.3, 0.2, tint(0xe9e2f4)); addB('disc', 'stone', ox, oy, oz, 20, 0.8, 20, 0, 0, 0, tint(0xc9c7e8)); addCol(ox, oz, 8); zone(ox, oz, 12);
+  for (let i = 0; i < 24; i++){ const sp = freeSpot(S.x + rr(-80, 80), S.z + rr(-80, 80), 10, 2, 6); if (sp) dress('crystal_cluster', sp[0], sp[1], rr(0.8, 2), undefined, pick([0xb9a8ff, 0x9fd8ff])); }
+}
+// ---------- 7. Orchid Crown City — palace and pollen fields of the Crownlands ----------
+{
+  const S = settlement('orchidcity', 'Orchid Crown City', 'crown', -140, -575, 70, 'city');
+  const px = S.x, pz = S.z, py = H(px, pz);
+  // palace: walled court, keep and orchid towers
+  [[0, -26, 52, 0], [0, 26, 52, 0], [-26, 0, 52, Math.PI / 2]].forEach(([a, b, len, r]) => wallSeg(px + a, pz + b, len, 9, r, 0xe8d8b0, 1.6));
+  wallSeg(px + 26, pz - 16, 20, 9, Math.PI / 2, 0xe8d8b0, 1.6); wallSeg(px + 26, pz + 16, 20, 9, Math.PI / 2, 0xe8d8b0, 1.6);
+  [[-26, -26], [-26, 26], [26, -26], [26, 26]].forEach(([a, b]) => tower(px + a, pz + b, 18, 3.2, 0xe8d8b0, 0xd986c4));
+  building(px - 8, pz, 22, 26, 14, -Math.PI / 2, 0xf0e4c4, 'flat');
+  tower(px - 8, pz, 30, 4.2, 0xf0e4c4, 0xe89ad0);
+  addB('sph', 'bio', px - 8, py + 36, pz, 1.4, 1.4, 1.4, 0, 0, 0, 0xffc8f0);
+  dress('orchid_warden', px + 14, pz - 8, 1.6, -Math.PI / 2, 0xf2c0e4, py + 1.4); dress('orchid_warden', px + 14, pz + 8, 1.6, -Math.PI / 2, 0xf2c0e4, py + 1.4);
+  [-8, 8].forEach(o => { addB('box', 'gold', px + 14, py + 0.7, pz + o, 3.4, 1.4, 3.4, 0, 0, 0, 0xd8b860); addCol(px + 14, pz + o, 2); });
+  // golden avenue from the palace gate toward the great road
+  for (let i = 1; i < 9; i++){ const x = px + 26 + i * 12; [-7, 7].forEach(o => { if (!zoneHit(x, pz + o, 0)) { dress('marble_pillar', x, pz + o, 1.1, 0, 0xe8c870); addCol(x, pz + o, 1); } }); }
+  for (let i = 0; i < 16; i++){ const sp = freeSpot(S.x + rr(-70, 70), S.z + rr(-70, 70), 10, 4); if (!sp) continue; building(sp[0], sp[1], rr(8, 11), rr(7, 10), rr(4.5, 7), rr(0, TAU), pick([0xf0e4c4, 0xe8d8b0, 0xf2d4e4]), 'peak'); S.n++; }
+  S.n += 5;
+  // pollen fields east of the palace
+  for (let i = 0; i < 160; i++){ const x = rr(-110, -30), z = rr(-520, -400); if (!walkable(x, z) || zoneHit(x, z, 1) || roadNear(x, z).d < 6) continue; dress('giant_flower', x, z, rr(0.6, 1.4), undefined, pick([0xf2c860, 0xf0a8d0, 0xffe0a0, 0xd98ad0])); }
+}
+
+// ---------- world-wide dressing with the OBJ meshes ----------
+{
+  // bloom lanterns along the great road and the east/west roads
+  for (let z = 640; z > -640; z -= 64){ const x = pathX(z) + 6.5 * (z % 128 ? 1 : -1); if (!zoneHit(x, z, 0)) { dress('bloom_lantern', x, z, 0.8, 0, 0xffffff); addCol(x, z, 0.5); } }
+  for (let x = -640; x < 640; x += 70){ if (Math.abs(x) < 40) continue; const r = x < 0 ? RW(x, 6) : RE(x, 6); if (!zoneHit(r[0], r[1], 0) && walkable(...r)) { dress('bloom_lantern', r[0], r[1], 0.8, 0, 0xffffff); addCol(r[0], r[1], 0.5); } }
+  // thorn gates at the settlement roads, statues at Emberhold
+  SETTLEMENTS.forEach(S => { const g = freeSpot(S.x + S.R * 0.8, S.z, 14, 2, 4); if (g) { dress('thorn_gate', g[0], g[1], 0.9, Math.PI / 2, 0x7a9a6a); addCol(g[0], g[1] - 3.2, 0.9); addCol(g[0], g[1] + 3.2, 0.9); } });
+  { const x = pathX(210) + 9, z = 210; if (!zoneHit(x, z, 0)) { addB('box', 'stone', x, H(x, z) + 0.5, z, 2.4, 1, 2.4, 0, 0, 0, 0xd8d0c0); dress('gardener_knight', x, z, 1.3, Math.PI / 2, 0xe8e0cc, H(x, z) + 1); addCol(x, z, 1.4); } }
+  // regional flora
+  const scatter = (name, n, x0, x1, z0, z1, s0, s1, cols, col = 0) => {
+    for (let i = 0; i < n; i++){ const x = rr(x0, x1), z = rr(z0, z1); if (!walkable(x, z) || zoneHit(x, z, 1.5) || roadNear(x, z).d < 7) continue; dress(name, x, z, rr(s0, s1), undefined, pick(cols)); if (col) addCol(x, z, col); }
+  };
+  scatter('giant_flower', 140, -220, 220, -100, 240, 0.8, 1.8, [0xf2a8c8, 0x9fe8ff, 0xffe0a0, 0xf2c860]);
+  scatter('bloom_tree', 60, -220, 220, -100, 240, 0.8, 1.3, [0xf2c0d8, 0xffd8e8, 0xc8f0e0], 0.7);
+  scatter('glow_mushroom', 120, -700, -240, -240, 200, 0.7, 1.8, [0x7fe8ff, 0xb59aff, 0x8affc8]);
+  scatter('glow_mushroom', 80, 278, 506, -688, -400, 0.8, 2.2, [0x7fe8ff, 0xb59aff]);
+  scatter('frostbloom_pine', 90, 240, 700, -240, 200, 0.9, 1.6, [0xdff4f8, 0xc8e8f0], 1.2);
+  scatter('crystal_cluster', 60, 286, 704, 206, 660, 0.8, 2.2, [0xb9a8ff, 0x9fd8ff, 0xd8c8ff]);
+  scatter('moss_rock', 160, -700, 700, -700, 700, 0.8, 2.6, [0x6a8a6e, 0x7a9a86, 0x8aa898], 1.4);
+}
+
+// lanterns of the new settlements (appended, so saved lantern indices stay valid)
+SETTLEMENTS.forEach(S => {
+  const sp = freeSpot(S.x, S.z + 8, 30, 3, 0) || freeSpot(S.x + S.R * 0.6, S.z, S.R * 0.6, 2, 0); if (!sp) return;
+  const s = { name: 'Lantern of ' + S.name, x: sp[0], z: sp[1], settlement: S.id };
+  s.macro = rectAt(s.x, s.z).id; s.mapX = s.x; s.mapZ = s.z; zone(s.x, s.z, 6);
+  SHRINES.push(s); S.lantern = s;
+});
+
+// settlements name the ground they stand on (area banner, music, saves)
+{
+  const baseRegionAt = regionAt;
+  regionAt = function(x, z){
+    if (x < DUN_X0) for (const S of SETTLEMENTS) if (Math.hypot(x - S.x, z - S.z) < S.R) return REG[S.id];
+    return baseRegionAt(x, z);
+  };
+}
+
+// load the OBJ meshes and draw every dressing placement as one instanced mesh per model
+const MESH_GLOW = { glow_mushroom: 0.9, crystal_cluster: 0.7, bloom_lantern: 1.2, giant_flower: 0.25 };
+function parseOBJ(text){
+  const v = [], pos = [];
+  for (const line of text.split('\n')){
+    if (line.startsWith('v ')){ const p = line.split(/\s+/); v.push([+p[1], +p[2], +p[3]]); }
+    else if (line.startsWith('f ')){
+      const ix = line.trim().split(/\s+/).slice(1).map(t => { const i = parseInt(t, 10); return i < 0 ? v.length + i : i - 1; });
+      for (let k = 1; k < ix.length - 1; k++) for (const j of [ix[0], ix[k], ix[k + 1]]) pos.push(...v[j]);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+window.__bloomMeshes = {};
+Object.entries(DRESS).forEach(([name, L]) => {
+  fetch(new URL('meshes/' + name + '.obj', location.href).href)
+    .then(r => r.ok ? r.text() : Promise.reject(r.status))
+    .then(text => {
+      const geo = parseOBJ(text), e = MESH_GLOW[name] || 0;
+      const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, metalness: name === 'marble_pillar' ? 0.5 : 0.05, flatShading: true, side: THREE.DoubleSide, emissive: e ? 0xffffff : 0x000000, emissiveIntensity: e });
+      if (e) m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = emissive * diffuseColor.rgb;'); };
+      const im = new THREE.InstancedMesh(geo, m, L.length);
+      L.forEach((d, i) => { _bo.position.set(d[0], d[1], d[2]); _bo.rotation.set(0, d[4], 0); _bo.scale.setScalar(d[3]); _bo.updateMatrix(); im.setMatrixAt(i, _bo.matrix); im.setColorAt(i, _bc.setHex(d[5])); });
+      im.castShadow = !e; im.receiveShadow = true; im.frustumCulled = false; im.instanceColor.needsUpdate = true;
+      scene.add(im); OVER.push(im); window.__bloomMeshes[name] = L.length;
+    }).catch(() => { window.__bloomMeshes[name] = 0; });
+});
+
+// =====================================================================
 //  Arenas
 // =====================================================================
 function fogShader(){ return new THREE.ShaderMaterial({

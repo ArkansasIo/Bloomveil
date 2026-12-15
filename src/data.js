@@ -647,11 +647,12 @@ const ALLIES = [
 const ENGINE_VERSION = { name: 'Bloom Engine', version: '0.4.1', renderer: 'three.js r' + THREE.REVISION, logo: 'assets/art/ashforge-engine.png' };
 const VERSION = {
   name: 'Bloomveil', subtitle: 'An original action RPG', codename: 'Bloomveil',
-  major: 1, minor: 1, patch: 0, channel: 'release', build: 110, buildId: 'BV-1.1.0+b110.20261214',
+  major: 1, minor: 2, patch: 0, channel: 'release', build: 120, buildId: 'BV-1.2.0+b120.20261214',
   date: '2026-12-14', saveFormat: 2,
 };
 VERSION.string = `${VERSION.major}.${VERSION.minor}.${VERSION.patch}-${VERSION.channel}`;
 const CHANGELOG = [
+  ['1.2.0 "Villages of the Veil" · build 120', ['Seven new settlements: Coral Cove, Saltveil Reef Port, Glasshollow, Moonroot Boughs, Pearlwell Oasis, Starfall Spires, Orchid Crown City, each with its own Bloom Lantern. World dressed with the 13 Bloomveil meshes. All art shipped as real files in assets/.']],
   ['1.1.0 "Settlements & Seeds" · build 110', ['Towns, villages, cities and world detail. Procedural world seed. Professions. Jump + D-pad + Unstuck button. Elden Ring-style UI. Online/offline modes. Error fixes.']],
   ['1.0.0 "Bloomveil" · build 100', ['Full Bloomveil reskin, x8 open world, all assets in-game, combat FX, RPG systems, patch notes.']],
   ['0.4.1-dev · build 401', ['Four illustrated creature profiles and additional combat tutorials. The standalone browser edition includes the room-based Ashforge Arena.']],
@@ -840,8 +841,19 @@ TUTORIALS.push(
 const TIPS = Object.keys(ITEMS).filter(id => ['weapon', 'shield', 'talisman', 'tool'].includes(ITEMS[id].cat) || ITEMS[id].slot === 'chest');
 
 // ---------- Bloomveil update / patch notes ----------
-const GAME_VERSION = '1.1.0';
+const GAME_VERSION = '1.2.0';
 const PATCH_NOTES = [
+  { version: '1.2.0', name: 'Villages of the Veil', date: '2026-12-14', notes: [
+    'Coral Cove: shell houses, docks, boats and tide pools on the Saltveil coast.',
+    'Saltveil Reef Port: harbour wall, ships and the Drowned Bell.',
+    'Glasshollow: glass conservatories and crystal gardens in the Heights.',
+    'Moonroot Boughs: treehouses, rope bridges and glowing mushrooms.',
+    'Pearlwell Oasis: pond, coral palms, tents and a well shrine.',
+    'Starfall Spires: crystal towers and the fallen observatory.',
+    'Orchid Crown City: walled palace, golden avenue and pollen fields.',
+    'Seven new Bloom Lanterns for fast travel; settlements show their name and play town music.',
+    'Flowers, trees, mushrooms, crystals, pines, rocks, lantern posts and statues from the Bloomveil meshes.',
+  ]},
   { version: '1.0.0', name: 'Bloomveil', date: '2026-12-14', notes: [
     'Full Bloomveil reskin: cover, world assets, terrain, monsters, props.',
     'Open world at Elden Ring scale: x8 world, 11.5 km across.',
