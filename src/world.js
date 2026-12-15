@@ -12,6 +12,10 @@ const ZONES = [];
 const zone = (x, z, r) => ZONES.push({ x, z, r });
 const zoneHit = (x, z, pad = 0) => { for (const q of ZONES){ const dx = x - q.x, dz = z - q.z, r = q.r + pad; if (dx * dx + dz * dz < r * r) return true; } return false; };
 ARENAS.forEach(A => zone(A.x, A.z, A.R + 12));
+// rivers, lakes and waterfall cliffs claim their ground before anything is built
+LAKES.forEach(L => zone(L.x, L.z, L.R + 3));
+RIVERS.forEach(R => R.S.forEach(q => zone(q.x, q.z, R.w + 2.5)));
+FALLS.forEach(F => zone(F.x, F.z, 9));
 
 // ---------- lanterns ----------
 const SHRINES = [
@@ -891,6 +895,193 @@ Object.entries(DRESS).forEach(([name, L]) => {
 });
 
 // =====================================================================
+//  Bloomveil landscape pass — every zone gets its own ground features:
+//  rivers + bridges, lakes, waterfalls off cliffs, caves, rock formations,
+//  and one signature landmark per region and frontier.
+// =====================================================================
+const ICE_M = new THREE.MeshStandardMaterial({ color: 0xd8f4ff, roughness: 0.12, metalness: 0.25, transparent: true, opacity: 0.9, envMapIntensity: 1.5 });
+const GLASS_M = new THREE.MeshStandardMaterial({ color: 0xff8a3a, emissive: 0xff5a14, emissiveIntensity: 1.5, roughness: 0.25, metalness: 0.1 });
+BMAT.rock = mat(0xffffff, { roughness: 0.95, metalness: 0, envMapIntensity: 0.25 });
+BMAT.obsid = mat(0xffffff, { roughness: 0.12, metalness: 0.6, envMapIntensity: 1.6 });
+BMAT.lava = GLASS_M;
+const POIS = [];
+const poi = (id, name, macro, x, z, R) => { POIS.push({ id, name, macro, x, z, R }); REGIONS.push({ id, name, macro, landmark: true }); REG[id] = REGIONS[REGIONS.length - 1]; };
+const ROCK = { core: 0x8a9a8c, fen: 0x5e7268, heights: 0xb8c8d0, city: 0xd8d4c8, crown: 0xc8a870, salt: 0x9a8a84, star: 0x8a84b0, glass: 0x2a2430, moon: 0x5a5478, sable: 0xd8b48a };
+function boulder(x, z, s, col, y = null){
+  const by = y === null ? H(x, z) : y;
+  addB('oct', 'rock', x, by + s * 0.35, z, s * rr(0.9, 1.3), s * rr(0.6, 0.9), s * rr(0.9, 1.3), rr(-0.3, 0.3), rr(0, 3), rr(-0.3, 0.3), tint(col));
+  addCol(x, z, s * 0.8);
+}
+function spire(x, z, h, r, col, m = 'rock'){
+  const y = H(x, z);
+  addB('cone', m, x, y + h / 2 - 1, z, r * 2, h, r * 2, rr(-0.05, 0.05), rr(0, 3), rr(-0.05, 0.05), tint(col));
+  addB('oct', m, x + r * 0.6, y + 1, z - r * 0.4, r * 1.2, r * 1.4, r * 1.2, 0, rr(0, 3), 0, tint(col, -0.1));
+  addCol(x, z, r * 0.9); zone(x, z, r + 2);
+}
+function arch(x, z, yaw, span, h, col, m = 'rock'){
+  const c = Math.cos(yaw), s = Math.sin(yaw), y = H(x, z);
+  [-1, 1].forEach(sd => { const px = x + c * sd * span / 2, pz = z - s * sd * span / 2; addB('box', m, px, H(px, pz) + h / 2 - 1, pz, span * 0.22, h + 2, span * 0.3, 0, yaw, sd * 0.05, tint(col)); addCol(px, pz, span * 0.16); });
+  addB('box', m, x, y + h + 0.6, z, span * 1.25, span * 0.22, span * 0.3, 0, yaw, 0, tint(col, -0.05));
+  zone(x, z, span * 0.7);
+}
+
+// ---------- water surfaces ----------
+{
+  LAKES.forEach(L => {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(L.R + 1.5, 48), L.ice ? ICE_M : water.material);
+    m.rotation.x = -Math.PI / 2; m.position.set(L.x, L.level, L.z); m.receiveShadow = true; scene.add(m); OVER.push(m);
+    for (let i = 0; i < 10; i++){ const a = rr(0, TAU), d = L.R + rr(2, 7), x = L.x + Math.cos(a) * d, z = L.z + Math.sin(a) * d; if (walkable(x, z) && roadNear(x, z).d > 8) boulder(x, z, rr(1, 2.4), L.ice ? ROCK.heights : ROCK.core); }
+    poi(L.id, L.name, L.macro, L.x, L.z, L.R + 12);
+  });
+  RIVERS.forEach(R => {
+    const pos = [], idx = [], S = R.S;
+    let run = [];
+    const flush = () => {
+      if (run.length > 1){
+        const b = pos.length / 3;
+        run.forEach(q => { pos.push(q.x + q.nx * (R.w + 0.8), q.lvl, q.z + q.nz * (R.w + 0.8), q.x - q.nx * (R.w + 0.8), q.lvl, q.z - q.nz * (R.w + 0.8)); });
+        for (let i = 0; i < run.length - 1; i++){ const a = b + i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+      }
+      run = [];
+    };
+    S.forEach(q => { if (roadNear(q.x, q.z).d < 5.6) flush(); else run.push(q); });
+    flush();
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, R.glow ? GLASS_M : R.ice ? ICE_M : water.material);
+    m.material.side = THREE.DoubleSide; m.receiveShadow = true; scene.add(m); OVER.push(m);
+    // causeway bridges wherever a road crosses: deck, parapets, lamp posts and arched side walls
+    R.bridges.forEach(B => {
+      const bx = B.x, bz = B.z, r2 = roadNear(bx, bz - 0.01), q = R.S.reduce((a, b) => Math.hypot(b.x - bx, b.z - bz) < Math.hypot(a.x - bx, a.z - bz) ? b : a);
+      const r3 = roadNear(bx + q.nx * 14, bz + q.nz * 14), yaw = Math.atan2(r3.x - bx, r3.z - bz), y = H(bx, bz), c = Math.cos(yaw), s = Math.sin(yaw);
+      const L = (R.w + 14) * 2, low = q.lvl - 2, wallH = y - low + 1;
+      addB('box', 'stone', bx, y + 0.1, bz, 9.6, 0.6, L, 0, yaw, 0, tint(0xd8d0c0));
+      [-1, 1].forEach(sd => {
+        const wx = bx + c * sd * 4.9, wz = bz - s * sd * 4.9;
+        addB('box', 'stone', wx, y + 0.8, wz, 0.6, 1.2, L, 0, yaw, 0, tint(0xc8c0b0));
+        addB('box', 'stone', wx, low + wallH / 2, wz, 1.2, wallH, L * 0.9, 0, yaw, 0, tint(0xb8b0a0));
+        [-1, 1].forEach(e => { const px = wx + s * e * L / 2, pz = wz + c * e * L / 2; addB('cyl', 'stone', px, y + 1.6, pz, 0.7, 2.8, 0.7, 0, 0, 0, 0xe8e0d0); addB('sph', 'glow', px, y + 3.2, pz, 0.3, 0.3, 0.3, 0, 0, 0, 0xffffff); });
+        for (let k = -1; k <= 1; k++){ const ax = wx + s * k * R.w * 0.9 + c * sd * 0.7, az = wz + c * k * R.w * 0.9 - s * sd * 0.7; addB('box', 'rock', ax, q.lvl + 0.2, az, 0.2, 3.2, 3.4, 0, yaw, 0, 0x101614); }
+      });
+    });
+    poi(R.id, R.name, rectAt(S[S.length >> 1].x, S[S.length >> 1].z).id, S[S.length >> 1].x, S[S.length >> 1].z, 18);
+  });
+}
+
+// ---------- waterfalls: a cliff with water pouring into the pool ----------
+const FALL_MESH = [];
+{
+  const fallMat = ice => new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: 0 }, ice: { value: ice ? 1 : 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: 'varying vec2 vUv; uniform float t, ice; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }\n' +
+      'void main(){ float x = floor(vUv.x*26.); float sp = mix(1.4, 0., ice); float s = h(vec2(x, 1.)); float v = fract(vUv.y*3. + t*sp*(0.6+s*0.8) + s);\n' +
+      ' float streak = smoothstep(0.2, 0.9, v) * (0.55 + 0.45*h(vec2(x, 3.)));\n' +
+      ' vec3 c = mix(vec3(0.62,0.92,0.95), vec3(0.95,1.,1.), streak); c = mix(c, vec3(0.86,0.96,1.), ice);\n' +
+      ' float edge = smoothstep(0., 0.12, vUv.x)*smoothstep(1., 0.88, vUv.x);\n' +
+      ' gl_FragColor = vec4(c, (0.55 + streak*0.4) * edge * mix(1., 0.85, ice)); }',
+  });
+  FALLS.forEach(F => {
+    const c = Math.cos(F.yaw), s = Math.sin(F.yaw), gy = H(F.x, F.z), top = F.base + F.h, col = F.ice ? ROCK.heights : rectAt(F.x, F.z).id === 'city' ? ROCK.city : ROCK.core;
+    // the cliff: stacked rock slabs behind the fall
+    for (let k = 0; k < 4; k++){
+      const bx = F.x - s * (3 + k * 2.2), bz = F.z - c * (3 + k * 2.2), hh = top - gy + 2 - k * 1.5;
+      addB('box', 'rock', bx, gy + hh / 2 - 1, bz, F.w * 3.2 + k * 2, hh, 6, rr(-0.04, 0.04), F.yaw, rr(-0.04, 0.04), tint(col));
+      addCol(bx, bz, F.w * 1.3);
+    }
+    [-1, 1].forEach(sd => { const px = F.x + c * sd * F.w * 1.4, pz = F.z - s * sd * F.w * 1.4; addB('oct', 'rock', px, gy + F.h * 0.4, pz, F.w * 0.9, F.h * 0.75, F.w * 0.9, 0, rr(0, 3), 0, tint(col, -0.1)); addCol(px, pz, F.w * 0.8); });
+    // the falling water and the lip it pours from
+    const fm = new THREE.Mesh(new THREE.PlaneGeometry(F.w * 2, F.h + 1.5), fallMat(F.ice));
+    fm.position.set(F.x + s * 0.6, F.base + F.h / 2, F.z + c * 0.6); fm.rotation.y = F.yaw; scene.add(fm); OVER.push(fm);
+    addB('box', 'rock', F.x - s * 1.2, top + 0.3, F.z - c * 1.2, F.w * 2.4, 1, 3.2, 0, F.yaw, 0, tint(col));
+    FALL_MESH.push({ m: fm, x: F.x + s * 2, z: F.z + c * 2, y: F.base, ice: F.ice, w: F.w });
+  });
+}
+
+// ---------- caves: rock mounds with a dark mouth and something inside ----------
+const CAVES = [
+  { id: 'cave_reach', name: 'Mossmouth Hollow', x: -170, z: -72, col: ROCK.core, loot: ['moss', 4] },
+  { id: 'cave_fen', name: 'Sporewell Grotto', x: -380, z: -252, col: ROCK.fen, loot: ['rot_pot', 3] },
+  { id: 'cave_heights', name: 'Rimefang Cave', x: 640, z: -250, col: ROCK.heights, loot: ['rime_pot', 3] },
+  { id: 'cave_city', name: 'Undercroft of Orl', x: -205, z: 640, col: ROCK.city, loot: ['forge2', 2] },
+  { id: 'cave_crown', name: 'Gilded Burrow', x: 182, z: -520, col: ROCK.crown, loot: ['gold_resin', 3] },
+  { id: 'cave_star', name: 'Starglass Hollow', x: 660, z: 600, col: ROCK.star, loot: ['shard', 3] },
+  { id: 'cave_glass', name: 'Kiln of Shards', x: -420, z: -640, col: ROCK.glass, loot: ['knight_ember', 1] },
+  { id: 'cave_moon', name: 'Mooncap Den', x: 482, z: -452, col: ROCK.moon, loot: ['draught', 3] },
+  { id: 'cave_sable', name: 'Tomb of the Dune-King', x: 680, z: -640, col: ROCK.sable, loot: ['forge3', 1] },
+];
+CAVES.forEach(C => {
+  const sp = freeSpot(C.x, C.z, 40, 9, 10); if (!sp){ C.skip = true; return; }
+  [C.x, C.z] = sp;
+  const y = H(C.x, C.z), yaw = Math.atan2(pathX(0) - C.x, 0 - C.z), c = Math.cos(yaw), s = Math.sin(yaw);
+  for (let i = 0; i < 9; i++){ const a = yaw + Math.PI + rr(-1.6, 1.6), d = rr(2, 7); addB('oct', 'rock', C.x + Math.sin(a) * d, y + rr(2, 5), C.z + Math.cos(a) * d, rr(4, 7), rr(4, 7), rr(4, 7), rr(-0.5, 0.5), rr(0, 3), rr(-0.5, 0.5), tint(C.col)); }
+  addB('oct', 'rock', C.x - s * 3, y + 7, C.z - c * 3, 8, 5, 8, 0, yaw, 0, tint(C.col, -0.08));
+  addB('box', 'rock', C.x + s * 2.2, y + 1.7, C.z + c * 2.2, 4, 3.6, 0.5, 0, yaw, 0, 0x050807);
+  addB('sph', 'bio', C.x + s * 2.6, y + 0.4, C.z + c * 2.6, 0.35, 0.35, 0.35, 0, 0, 0, 0x7fe8ff);
+  for (let i = -2; i <= 2; i++) if (i) addCol(C.x + c * i * 2.4 - s * 1.5, C.z - s * i * 2.4 - c * 1.5, 2.2);
+  addCol(C.x - s * 4, C.z - c * 4, 4.5); zone(C.x, C.z, 10);
+  PICKDEF.push(['ls_' + C.id, C.loot[0], C.loot[1], C.x + s * 4, C.z + c * 4]);
+  poi(C.id, C.name, rectAt(C.x, C.z).id, C.x, C.z, 14);
+});
+
+// ---------- signature landmarks, one or more per region ----------
+{
+  // Hollow Reach: the Standing Stones and the Arch of the Old Road
+  { const x = -120, z = 200; for (let i = 0; i < 11; i++){ const a = i / 11 * TAU, px = x + Math.cos(a) * 15, pz = z + Math.sin(a) * 15; addB('box', 'stone', px, H(px, pz) + 2.6, pz, 1.8, rnd() < 0.2 ? 2.5 : 5.6, 1.1, rr(-0.06, 0.06), -a, rr(-0.06, 0.06), tint(0xd8d0c0)); addCol(px, pz, 1.1); }
+    addB('box', 'stone', x, H(x, z) + 0.4, z, 4, 0.8, 2.6, 0, 0.3, 0, 0xe8e0d0); zone(x, z, 18); poi('stones', 'The Standing Stones', 'core', x, z, 22); PICKDEF.push(['ls_stones', 'salve', 2, x, z + 1.8]); }
+  arch(120, -110, 0.6, 14, 11, ROCK.core); poi('oldarch', 'Arch of the Old Road', 'core', 120, -110, 14);
+  for (let i = 0; i < 30; i++){ const x = rr(-220, 220), z = rr(-190, 230); if (walkable(x, z) && !zoneHit(x, z, 3) && roadNear(x, z).d > 9) boulder(x, z, rr(1.2, 3.4), ROCK.core); }
+  // Mirewater Fen: sunken arches, a drowned giant tree, lily pads and reeds
+  [[-420, -200, 0.4], [-450, -170, 1.4], [-395, -230, 2.2]].forEach(([x, z, yaw]) => arch(x, z, yaw, 10, 7, ROCK.fen, 'stone'));
+  poi('sunkenarches', 'The Sunken Arches', 'fen', -420, -200, 30);
+  { const x = -330, z = -300, y = Math.max(H(x, z), WATER_Y); addB('cyl', 'wood', x, y + 9, z, 7, 20, 7, 0.05, 0, 0.12, 0x4a4038); for (let i = 0; i < 6; i++){ const a = i / 6 * TAU; addB('cyl', 'wood', x + Math.cos(a) * 6, y + 12 + rr(0, 6), z + Math.sin(a) * 6, 1.2, 12, 1.2, Math.cos(a) * 0.9, 0, -Math.sin(a) * 0.9, 0x3a3430); addB('cyl', 'wood', x + Math.cos(a) * 4.5, y + 0.6, z + Math.sin(a) * 4.5, 1.8, 4, 1.8, Math.sin(a) * 0.8, 0, -Math.cos(a) * 0.8, 0x4a4038); } addCol(x, z, 4); zone(x, z, 9); poi('drownedtree', 'The Drowned Elder', 'fen', x, z, 20); }
+  for (let i = 0; i < 420; i++){ const x = rr(-700, -240), z = rr(-380, 640); const y = H(x, z); if (y > WATER_Y - 0.05 || zoneHit(x, z, 0)) continue; if (i % 3) addB('disc', 'leaf', x, WATER_Y + 0.04, z, rr(1, 2.2), 0.05, rr(1, 2.2), 0, 0, 0, tint(0x3a9a5e)); else for (let k = 0; k < 5; k++) addB('cone', 'leaf', x + rr(-0.8, 0.8), WATER_Y + 0.9, z + rr(-0.8, 0.8), 0.12, rr(1.4, 2.4), 0.12, rr(-0.15, 0.15), 0, rr(-0.15, 0.15), tint(0x5a8a48)); if (i % 11 === 0) addB('sph', 'bio', x, WATER_Y + 0.25, z, 0.2, 0.2, 0.2, 0, 0, 0, 0xffb8e0); }
+  // Frostmantle Heights: ice spires and a frozen ridge of crags
+  [[300, -300], [330, -330], [650, 150], [620, 170], [560, -360]].forEach(([x, z]) => { const sp = freeSpot(x, z, 25, 6, 9); if (sp) spire(sp[0], sp[1], rr(18, 30), rr(3, 5), ROCK.heights); });
+  poi('icespires', 'The Rime Spires', 'heights', 315, -315, 35);
+  for (let i = 0; i < 40; i++){ const x = rr(250, 690), z = rr(-410, 210); if (walkable(x, z) && !zoneHit(x, z, 3) && roadNear(x, z).d > 9) boulder(x, z, rr(1.5, 4), ROCK.heights); }
+  // Orl: hanging gardens on the city wall near the falls
+  [-1, 1].forEach(sd => { for (let i = 0; i < 8; i++){ const x = sd * rr(262, 284), z = rr(420, 520); if (zoneHit(x, z, -2)) continue; addB('sph', 'leaf', x, H(x, z) + rr(4, 12), z, rr(2, 3.5), rr(1.5, 2.5), rr(2, 3.5), 0, 0, 0, tint(pick([0x3a8a5a, 0xe8a0b8, 0x5aa86a]))); } });
+  // Crownlands: floating isles under the broken moon
+  for (let i = 0; i < 9; i++){
+    const x = rr(-180, 180), z = rr(-560, -300), y = H(x, z) + rr(22, 48), s = rr(4, 11);
+    addB('cone', 'rock', x, y - s * 0.6, z, s * 2, s * 1.6, s * 2, Math.PI, rr(0, 3), 0, tint(ROCK.crown));
+    addB('disc', 'leaf', x, y + 0.2, z, s * 2.05, 0.6, s * 2.05, 0, 0, 0, tint(0xd8b860));
+    addB('sph', 'bio', x, y - s * 1.5, z, 0.8, 0.8, 0.8, 0, 0, 0, 0xffd890);
+    if (i % 2) addB('cyl', 'gold', x + s * 0.4, y + 3, z, 0.9, 6, 0.9, 0, 0, 0, 0xe4a222);
+  }
+  poi('floatisles', 'Isles of the Broken Moon', 'crown', 0, -430, 60);
+  // Saltveil: sea stacks, coral reefs and a shipwreck
+  [[-660, 250], [-640, 500], [-420, 640], [-690, 600], [-360, 600]].forEach(([x, z]) => spire(x, z, rr(16, 26), rr(3.5, 6), ROCK.salt));
+  for (let i = 0; i < 70; i++){ const x = rr(-700, -290), z = rr(210, 650); if (H(x, z) > WATER_Y - 0.2 || zoneHit(x, z, 1)) continue; for (let k = 0; k < 4; k++) addB('oct', 'pearl', x + rr(-2, 2), H(x, z) + rr(0.4, 1.4), z + rr(-2, 2), rr(0.3, 0.7), rr(1, 2.6), rr(0.3, 0.7), rr(-0.4, 0.4), rr(0, 3), rr(-0.4, 0.4), pick(CORAL)); }
+  { const x = -600, z = 625, y = WATER_Y; addB('box', 'wood', x, y + 0.6, z, 5, 3, 18, 0.35, 0.8, 0.25, 0x5a4434); addB('cyl', 'wood', x + 1, y + 5, z, 0.4, 11, 0.4, 0.5, 0, 0.6, 0x4a3828); addCol(x, z, 5); zone(x, z, 10); PICKDEF.push(['ls_wreck', 'gold_resin', 2, x + 4, z - 6]); poi('wreck', 'Wreck of the Pearl Gull', 'fen', x, z, 18); }
+  // Starfall: the crater and its fallen star
+  { const x = 390, z = 600, y = H(x, z); for (let i = 0; i < 18; i++){ const a = i / 18 * TAU, px = x + Math.cos(a) * 24, pz = z + Math.sin(a) * 24; addB('oct', 'rock', px, H(px, pz) + 1.5, pz, rr(3, 5), rr(2, 4), rr(3, 5), rr(-0.4, 0.4), a, rr(-0.4, 0.4), tint(ROCK.star)); }
+    addB('oct', 'ice', x, y + 4, z, 3, 6, 3, 0.4, 0.3, 0.2, 0xc8b8ff); addB('sph', 'bio', x, y + 4, z, 1.6, 1.6, 1.6, 0, 0, 0, 0xb9a8ff); addCol(x, z, 3); zone(x, z, 28); PICKDEF.push(['ls_star', 'shard', 2, x + 4, z]); poi('crater', 'The Fallen Star', 'heights', x, z, 34); }
+  // Glassfire Barrens: obsidian spires and glowing fissures
+  for (let i = 0; i < 22; i++){ const sp = freeSpot(rr(-680, -260), rr(-680, -380), 20, 4, 9); if (sp) spire(sp[0], sp[1], rr(8, 20), rr(1.2, 2.6), ROCK.glass, 'obsid'); }
+  for (let i = 0; i < 26; i++){ const x = rr(-680, -260), z = rr(-680, -380); if (!walkable(x, z) || zoneHit(x, z, 2)) continue; addB('box', 'lava', x, H(x, z) + 0.05, z, rr(0.5, 1.1), 0.15, rr(6, 14), 0, rr(0, 3), 0, 0xffffff); }
+  poi('obsidian', 'The Obsidian Field', 'crown', -470, -470, 60);
+  // Moonroot Weald: giant mushrooms
+  for (let i = 0; i < 26; i++){ const sp = freeSpot(rr(285, 500), rr(-680, -405), 20, 5, 9); if (!sp) continue; const [x, z] = sp, s = rr(4, 10), y = H(x, z); addB('cyl', 'pearl', x, y + s * 0.8, z, s * 0.28, s * 1.6, s * 0.28, rr(-0.08, 0.08), 0, rr(-0.08, 0.08), 0xe8e0f0); addB('dome', 'bio', x, y + s * 1.55, z, s * 0.95, s * 0.5, s * 0.95, 0, 0, 0, pick([0x7fe8ff, 0xb59aff, 0x8affc8])); addCol(x, z, s * 0.2); zone(x, z, s * 0.4 + 1); }
+  poi('shroomwood', 'The Capwood', 'heights', 420, -520, 50);
+  // Sable Dunes: sandstone arches, mesas and the buried colossus
+  arch(560, -650, 0.3, 16, 13, ROCK.sable); arch(690, -430, 1.6, 12, 10, ROCK.sable);
+  [[640, -420], [540, -560]].forEach(([x, z]) => { const sp = freeSpot(x, z, 30, 12, 10); if (!sp) return; addB('cyl', 'rock', sp[0], H(...sp) + 5, sp[1], 18, 14, 14, 0, rr(0, 3), 0, tint(ROCK.sable)); addCol(sp[0], sp[1], 8); zone(sp[0], sp[1], 12); });
+  { const sp = freeSpot(600, -520, 30, 8, 10); if (sp){ const [x, z] = sp, y = H(x, z); addB('sph', 'stone', x, y + 2, z, 5, 6, 5, 0.3, 0.5, 0.1, 0xe8cfa0); addB('box', 'stone', x + 3, y + 4, z + 2.5, 1.2, 1.2, 0.3, 0, 0.5, 0, 0x2a2420); addB('box', 'stone', x - 1, y + 4.5, z + 4, 1.2, 1.2, 0.3, 0, 0.5, 0, 0x2a2420); addB('box', 'stone', x + 6, y + 0.8, z + 4, 6, 1.6, 2.2, 0, 0.5, 0.2, 0xe8cfa0); addCol(x, z, 5); zone(x, z, 8); poi('colossus', 'The Buried Colossus', 'heights', x, z, 18); } }
+}
+
+// landmarks name the ground near them (checked after settlements)
+{
+  const baseRegionAt2 = regionAt;
+  regionAt = function(x, z){
+    const r = baseRegionAt2(x, z);
+    if (r.settlement || x > DUN_X0) return r;
+    for (const p of POIS) if (Math.hypot(x - p.x, z - p.z) < p.R) return REG[p.id];
+    return r;
+  };
+}
+
+// =====================================================================
 //  Arenas
 // =====================================================================
 function fogShader(){ return new THREE.ShaderMaterial({
@@ -1325,3 +1516,76 @@ function ambientParticles(c, b){
   }
   place('boat', -505, 520, 0.6); place('boat', -460, 600, -0.4); place('boat', -452, -30, 1.1);
 }
+
+// =====================================================================
+//  Day / night, weather, waterfalls and stars (Bloomveil landscape pass)
+//  Cycle length comes from SYSTEMS.dayNight (24 min by default).
+// =====================================================================
+const SKYTIME = { t: 0.32, weather: 'clear', wT: 120, wAmt: 0, saveT: 0 };
+try { const v = parseFloat(localStorage.getItem('bloomveil.time')); if (v >= 0 && v < 1) SKYTIME.t = v; } catch {}
+const WEATHER_BY = { core: ['petal rain'], city: ['petal rain'], fen: ['spore fog'], heights: ['frostbloom snow'], crown: ['pollen storm'] };
+const stars = (() => {
+  const n = 1400, p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++){ const u = rnd() * 2 - 1, a = rnd() * TAU, r = Math.sqrt(1 - u * u); p[i * 3] = Math.cos(a) * r * 1800; p[i * 3 + 1] = Math.abs(u) * 1800; p[i * 3 + 2] = Math.sin(a) * r * 1800; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const m = new THREE.Points(g, new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, color: 0xe8f4ff, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+  m.frustumCulled = false; m.renderOrder = -9; scene.add(m); OVER.push(m); return m;
+})();
+const _night = new THREE.Color(0x0b1830), _dusk = new THREE.Color(0xff9a6a), _moon = new THREE.Color(0x9ab8ff), _wfog = new THREE.Color();
+const DAY_SUN = SUN_DIR.clone(), BASE_EXPOSURE = renderer.toneMappingExposure;
+function skyState(){
+  const t = SKYTIME.t, el = Math.sin((t - 0.25) * TAU);            // sun elevation: noon at t=.5
+  const day = sstep(-0.12, 0.18, el), dusk = Math.max(0, 1 - Math.abs(el) / 0.22) * 0.8;
+  return { el, day, dusk, night: 1 - day };
+}
+const baseUpdateAtmosphere = updateAtmosphere;
+updateAtmosphere = function(dt, x, z, snap){
+  baseUpdateAtmosphere(dt, x, z, snap);
+  const cyc = (typeof SYSTEMS !== 'undefined' && SYSTEMS.world?.dayNight?.cycleMinutes) || 24;
+  if (mode === 'play') SKYTIME.t = (SKYTIME.t + dt / (cyc * 60)) % 1;
+  SKYTIME.saveT -= dt; if (SKYTIME.saveT < 0){ SKYTIME.saveT = 10; try { localStorage.setItem('bloomveil.time', SKYTIME.t.toFixed(4)); } catch {} }
+  const D = dunAt(x), S = skyState();
+  // sun (or moon) direction sweeps the sky; the sky shader and shadows follow SUN_DIR
+  const az = SKYTIME.t * TAU, el = S.el >= -0.05 ? Math.max(S.el, 0.12) : Math.max(-S.el, 0.25);
+  SUN_DIR.set(Math.cos(az) * 0.85, el, Math.sin(az) * 0.6 + DAY_SUN.z * 0.3).normalize();
+  // weather: rolls every few minutes, shows only in regions that have that kind
+  SKYTIME.wT -= dt;
+  if (SKYTIME.wT <= 0){ SKYTIME.wT = rr(150, 330); SKYTIME.weather = rnd() < 0.55 ? 'clear' : 'active'; }
+  const macro = D ? null : rectAt(x, z).id, kind = SKYTIME.weather === 'active' && macro ? WEATHER_BY[macro]?.[0] || 'clear' : 'clear';
+  SKYTIME.kind = kind;
+  SKYTIME.wAmt = lerp(SKYTIME.wAmt, kind === 'clear' ? 0 : 1, 1 - Math.exp(-dt * 0.25));
+  renderer.toneMappingExposure = BASE_EXPOSURE * (D ? 1 : lerp(0.42, 1, S.day));
+  scene.environmentIntensity = D ? 1 : lerp(0.18, 1, S.day);
+  if (D) return;
+  const lit = lerp(0.28, 1, S.day), w = SKYTIME.wAmt;
+  sun.intensity *= lerp(0.22, 1, S.day) * (1 - w * 0.35);
+  sun.color.lerp(_moon, S.night * 0.85).lerp(_dusk, S.dusk * 0.45);
+  hemi.intensity *= lerp(0.4, 1, S.day);
+  const fogC = scene.fog.color;
+  fogC.lerp(_night, S.night * 0.85).lerp(_dusk, S.dusk * 0.25);
+  if (kind === 'pollen storm') fogC.lerp(_wfog.setHex(0xe8b850), w * 0.45);
+  if (kind === 'spore fog') fogC.lerp(_wfog.setHex(0x6ad0a8), w * 0.35);
+  scene.background.copy(fogC);
+  scene.fog.density *= 1 + w * (kind === 'spore fog' ? 1.3 : kind === 'pollen storm' ? 1.0 : 0.45);
+  const u = sky.material.uniforms;
+  u.hor.value.copy(fogC); u.sunCol.value.lerp(_moon, S.night * 0.9).multiplyScalar(lerp(0.45, 1, S.day)); u.top.value.lerp(_night, S.night * 0.85); u.low.value.multiplyScalar(lit); u.cloud.value.multiplyScalar(lerp(0.35, 1, S.day)).lerp(_dusk, S.dusk * 0.4);
+  stars.material.opacity = S.night * (1 - w * 0.8); stars.position.copy(camera.position);
+  // waterfalls: animate, and throw mist when close
+  for (const f of FALL_MESH){
+    f.m.material.uniforms.t.value += dt;
+    if (!f.ice && Math.hypot(f.x - x, f.z - z) < 90 && rnd() < 0.7) spawnP(f.x + rr(-f.w, f.w), f.y + rr(0, 1), f.z + rr(-1.5, 1.5), rr(-0.6, 0.6), rr(0.4, 1.6), rr(-0.6, 0.6), rr(1.2, 2.4), [0.85, 0.95, 1], -0.2, 0.6);
+  }
+};
+const baseAmbientParticles = ambientParticles;
+ambientParticles = function(c, b){
+  baseAmbientParticles(c, b);
+  if (inDun || SKYTIME.wAmt < 0.05) return;
+  const w = SKYTIME.wAmt, y0 = H(c.x, c.z), n = Math.round(w * 6);
+  for (let i = 0; i < n; i++){
+    const x = c.x + rr(-26, 26), z = c.z + rr(-26, 26);
+    if (SKYTIME.kind === 'petal rain') spawnP(x, y0 + rr(10, 18), z, rr(-0.6, 0.6), rr(-5, -3.5), rr(-0.6, 0.6), 4, rnd() < 0.5 ? C_PETAL : [0.75, 0.9, 1], 0, 0);
+    else if (SKYTIME.kind === 'spore fog') spawnP(x, y0 + rr(0.3, 5), z, rr(-0.2, 0.2), rr(0.05, 0.3), rr(-0.2, 0.2), rr(5, 8), C_SPORE, -0.02, 0.1);
+    else if (SKYTIME.kind === 'pollen storm') spawnP(x - 14, y0 + rr(0.5, 9), z, rr(7, 12), rr(-0.3, 0.5), rr(1, 3), rr(2.5, 4), C_POLLEN, 0, 0);
+    else if (SKYTIME.kind === 'frostbloom snow') spawnP(x, y0 + rr(8, 16), z, rr(-0.8, 0.8), rr(-2.2, -1.2), rr(-0.8, 0.8), 7, [0.92, 0.95, 1], 0, 0.1);
+  }
+};

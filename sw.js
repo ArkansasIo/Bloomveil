@@ -1,5 +1,5 @@
 // Bloomveil offline mode: cache game shell + code for offline play.
-const CACHE = 'bloomveil-v1.2.0';
+const CACHE = 'bloomveil-v1.3.0';
 const CORE = ['./', './index.html', './src/style.css', './src/game.js', './src/data.js',
   './src/engine.js', './src/world.js', './src/ui.js', './src/systems.js',
   './src/art.js', './src/catalog.js', './src/effects.js', './src/rpg.js',

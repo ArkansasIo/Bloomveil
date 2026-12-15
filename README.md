@@ -20,6 +20,8 @@ world image asset reskinned to Bloomveil (see ASSET-MAP in the asset pack).
 - Settlements (1.2.0): Coral Cove, Saltveil Reef Port, Glasshollow,
   Moonroot Boughs, Pearlwell Oasis, Starfall Spires and Orchid Crown City,
   each with a Bloom Lantern — built in `src/world.js` (see SETTLEMENTS.md).
+- Landscape (1.3.0): rivers, lakes, waterfalls, caves and landmarks in every
+  zone, plus day/night and regional weather (see WORLD-DESIGN.md).
 
 Run: serve this folder statically (e.g. `python3 -m http.server`) and open
 index.html. Three.js loads from CDN.
