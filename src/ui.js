@@ -1368,7 +1368,11 @@ function pollPad(dt){
     if (down(0)) interact();
     if (down(13)) cycleQuick();
     if (down(12)) { const pk = nearPick(); if (pk) interact(); }
-    if (down(11) || down(3)) toggleLock();
+    if (down(11)) toggleLock();
+    if (down(3) && window.jumpPlayer) jumpPlayer();
+    if (down(10)) press('roll');
+    if (down(14) || down(15)) cycleQuick();
+    if (b(8) && b(9) && window.unstuckPlayer) unstuckPlayer();
     if (down(9)) openMenu('pause');
     if (down(8)) openMenu('map');
   } else if (mode === 'title' && !Menu.isOpen()) {}
